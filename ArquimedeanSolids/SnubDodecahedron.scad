@@ -16,16 +16,21 @@ chiral = "Dextro"; //["Laevo", "Dextro"]
 
 
 /* **MODULES** */
-// Created with tribonacci constant
 module SnubDodecahedron ( edge = 20, position = "Face", chiral = "Laevo"){ //sD -> Conway notation 
 
     // Constants
     phi = (1+sqrt(5))/2; // Golden ratio = 1,618...
     psi = ((phi + sqrt(phi-5/27))/2)^(1/3) + ((phi - sqrt(phi-5/27))/2)^(1/3); // 1.71556
     //tri = (1+(19-3*sqrt(33))^(1/3)+(19+3*sqrt(33))^(1/3))/3;  // Tribonacci constant = 1,839...
+    
+    // Dihedral angles
+    diAngleTriTri = acos (-(2*(psi^2)-3)/3);  // triangular-triangular faces = 164,18º
+    diAnglePenTri = acos(-sqrt(15*(4*((1/psi)-psi)*(1+3*phi)+(19+12*phi)))/15); // pentagonal-triangular faces = 152.93°
+    
+    // Relations
+    rInsPentagon = sqrt(20*(5*(psi+(1/psi))*(1+2*phi)+(12+11*phi)))/20; // 1,980916
+    rInsTriangle = psi*phi*sqrt(3*(psi*(psi+phi)+1))/6; // 2,07709
    
-    // Invariants
-    //rCirSnubCube = sqrt((1+1/tri^2)+tri^2); 
    
     // Variables
     C0  = phi * sqrt(3 - (psi^2)) / 2;
@@ -46,67 +51,30 @@ module SnubDodecahedron ( edge = 20, position = "Face", chiral = "Laevo"){ //sD 
     
     // Definition of points and faces V = 60 / F = 92 ( 80 triangles + 12 pentagons )
     sDpoints=[
-        [  C2,  -C1,  C14],
-        [  C2,  +C1, -C14],
-        [ -C2,  +C1,  C14],
-        [ -C2,  -C1, -C14],
-        [ C14,  -C2,   C1],
-        [ C14,  +C2,  -C1],
-        [-C14,  +C2,   C1],
-        [-C14,  -C2,  -C1],
-        [  C1, -C14,   C2],
-        [  C1, +C14,  -C2],
-        [ -C1, +C14,   C2],
-        [ -C1, -C14,  -C2],
-        [  C3,  +C4,  C13],
-        [  C3,  -C4, -C13],
-        [ -C3,  -C4,  C13],
-        [ -C3,  +C4, -C13],
-        [ C13,  +C3,   C4],
-        [ C13,  -C3,  -C4],
-        [-C13,  -C3,   C4],
-        [-C13,  +C3,  -C4],
-        [  C4, +C13,   C3],
-        [  C4, -C13,  -C3],
-        [ -C4, -C13,   C3],
-        [ -C4, +C13,  -C3],
-        [  C0,  -C8,  C12],
-        [  C0,  +C8, -C12],
-        [ -C0,  +C8,  C12],
-        [ -C0,  -C8, -C12],
-        [ C12,  -C0,   C8],
-        [ C12,  +C0,  -C8],
-        [-C12,  +C0,   C8],
-        [-C12,  -C0,  -C8],
-        [  C8, -C12,   C0],
-        [  C8, +C12,  -C0],
-        [ -C8, +C12,   C0],
-        [ -C8, -C12,  -C0],
-        [  C7,  -C6,  C11],
-        [  C7,  +C6, -C11],
-        [ -C7,  +C6,  C11],
-        [ -C7,  -C6, -C11],
-        [ C11,  -C7,   C6],
-        [ C11,  +C7,  -C6],
-        [-C11,  +C7,   C6],
-        [-C11,  -C7,  -C6],
-        [  C6, -C11,   C7],
-        [  C6, +C11,  -C7],
-        [ -C6, +C11,   C7],
-        [ -C6, -C11,  -C7],
-        [  C9,  +C5,  C10],
-        [  C9,  -C5, -C10],
-        [ -C9,  -C5,  C10],
-        [ -C9,  +C5, -C10],
-        [ C10,  +C9,   C5],
-        [ C10,  -C9,  -C5],
-        [-C10,  -C9,   C5],
-        [-C10,  +C9,  -C5],
-        [  C5, +C10,   C9],
-        [  C5, -C10,  -C9],
-        [ -C5, -C10,   C9],
-        [ -C5, +C10,  -C9],
+    
+        // Laevo Points
+        [  C2,  -C1,  C14], [  C2,  +C1, -C14], [ -C2,  +C1,  C14], [ -C2,  -C1, -C14],
+        [ C14,  -C2,   C1], [ C14,  +C2,  -C1], [-C14,  +C2,   C1], [-C14,  -C2,  -C1],
+        [  C1, -C14,   C2], [  C1, +C14,  -C2], [ -C1, +C14,   C2], [ -C1, -C14,  -C2],
+        
+        [  C3,  +C4,  C13], [  C3,  -C4, -C13], [ -C3,  -C4,  C13], [ -C3,  +C4, -C13],
+        [ C13,  +C3,   C4], [ C13,  -C3,  -C4], [-C13,  -C3,   C4], [-C13,  +C3,  -C4],
+        [  C4, +C13,   C3], [  C4, -C13,  -C3], [ -C4, -C13,   C3], [ -C4, +C13,  -C3],
+        
+        [  C0,  -C8,  C12], [  C0,  +C8, -C12], [ -C0,  +C8,  C12], [ -C0,  -C8, -C12],
+        [ C12,  -C0,   C8], [ C12,  +C0,  -C8], [-C12,  +C0,   C8], [-C12,  -C0,  -C8],
+        [  C8, -C12,   C0], [  C8, +C12,  -C0], [ -C8, +C12,   C0], [ -C8, -C12,  -C0],
+        
+        [  C7,  -C6,  C11], [  C7,  +C6, -C11], [ -C7,  +C6,  C11], [ -C7,  -C6, -C11],
+        [ C11,  -C7,   C6], [ C11,  +C7,  -C6], [-C11,  +C7,   C6], [-C11,  -C7,  -C6],
+        [  C6, -C11,   C7], [  C6, +C11,  -C7], [ -C6, +C11,   C7], [ -C6, -C11,  -C7],
+        
+        [  C9,  +C5,  C10], [  C9,  -C5, -C10], [ -C9,  -C5,  C10], [ -C9,  +C5, -C10],
+        [ C10,  +C9,   C5], [ C10,  -C9,  -C5], [-C10,  -C9,   C5], [-C10,  +C9,  -C5],
+        [  C5, +C10,   C9], [  C5, -C10,  -C9], [ -C5, -C10,   C9], [ -C5, +C10,  -C9],
   
+  
+        // Dextro Points
         [  C2,   C1,  C14],
         [  C2,  -C1, -C14],
         [ -C2,  -C1,  C14],
@@ -266,7 +234,7 @@ sDfaceslaevo = [
 ];
 
 sDfacesdextro = [
-    [ 60, 96, 88,108, 72 ],
+    [ 60, 96, 88, 108, 72 ],
     [ 61, 97, 89, 109, 73 ],
     [ 62, 98, 90, 110, 74 ],
     [ 63, 99, 91, 111, 75 ],
@@ -360,17 +328,49 @@ sDfacesdextro = [
     [ 111, 115, 119 ]
 ];
 
-    if ( chiral == "Laevo"){
-                scale ([ edge, edge, edge])
-                    polyhedron ( sDpoints, sDfaceslaevo);}
+    
+Auxil01 = [
+    [ 0, 2, 1, 3],
+    [ 4, 5, 6, 7],
+    [ 8, 9, 10, 11]
+    ];
+    // Polyhedron stands on xy plane centered on the center of the face or centered on the center of polyhedron
+    /*if ( chiral == "Laevo"){
+        if ( position == "Face"){
+            translate ([ 0, 0, edge*rInsTriangle])
+                //rotate ([ 0, 90-diAngleTriTri/2, 0])
+                    //rotate ([ 0, 0, 48.5])    
+                        scale ([ edge, edge, edge])
+                            polyhedron ( sDpoints, sDfaceslaevo);}
+                        
+        else if ( position == "Center") {
+            scale ([ edge, edge, edge])
+                        polyhedron ( sDpoints, sDfaceslaevo);
+        }
 
     else if ( chiral == "Dextro") {
-                scale ([ edge, edge, edge])
-                    polyhedron ( sDpoints, sDfacesdextro);       
-        }
-    
-    echo (psi);
+        if ( position == "Face"){
+            translate ([ 0, 0, edge*rInsTriangle])
+                rotate ([ 90-diAngleTriTri/2, 0, 0])
+                    scale ([ edge, edge, edge])
+                        polyhedron ( sDpoints, sDfacesdextro);}
+                        
+        else if ( position == "Center") {
+            scale ([ edge, edge, edge])
+                        polyhedron ( sDpoints, sDfacesdextro);}
+             
+        }   
 
+    }*/
+    if ( chiral == "Laevo"){
+        scale ([ edge, edge, edge])
+            color ( "green", 1 ) polyhedron ( sDpoints, sDfaceslaevo);}
+    else if ( chiral == "Dextro") {
+        scale ([ edge, edge, edge])
+            color ( "green", 1 ) polyhedron ( sDpoints, sDfacesdextro);}
+    scale ([ edge+0.2, edge+0.2, edge+0.2])        
+        color ( "orange", 1 ) polyhedron ( sDpoints, Auxil01 );
+            
 }
 
 /* **RENDERING OF SOLIDS** */
