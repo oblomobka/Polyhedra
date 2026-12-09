@@ -21,8 +21,16 @@ export function ambo(P) {
   return orientar({ v, f });
 }
 
-/** Truncar: corta cada vértice a una fracción t de sus aristas (0 < t < 0.5). */
-export function truncar(P, { t = 1 / 3 } = {}) {
+/** Valor de t que deja regulares las caras truncadas: un n-ágono pasa a 2n-ágono regular. Usa el tipo de cara más frecuente. */
+export function tExacto(P) {
+  const c = {}; P.f.forEach(f => { c[f.length] = (c[f.length] || 0) + 1; });
+  const n = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+  return 1 / (2 + 2 * Math.cos(Math.PI / n));
+}
+
+/** Truncar: corta cada vértice a una fracción t de sus aristas (0 < t < 0.5). Sin t (null) usa el valor exacto. */
+export function truncar(P, { t = null } = {}) {
+  if (t == null) t = tExacto(P);
   const D = new Map(), v = [];
   const pt = (a, b) => { const k = a + ',' + b; if (!D.has(k)) { D.set(k, v.length); v.push(lerp(P.v[a], P.v[b], t)); } return D.get(k); };
   const f = P.f.map(F => F.flatMap((a, i) => { const b = F[(i + 1) % F.length]; return [pt(a, b), pt(b, a)]; }));
@@ -105,6 +113,35 @@ export function canonizar(P, { iter = 200 } = {}) {
   return orientar({ v, f: P.f });
 }
 
+/**
+ * Regularizar: relaja el sólido para que todas las aristas midan lo mismo y cada cara sea un polígono regular plano.
+ * Desde la topología de un arquimediano (tC, eD, sC…) llega a su forma uniforme exacta, la de los .scad del repositorio.
+ * Con pocas iteraciones da formas intermedias entre la de partida y la regular.
+ */
+export function regularizar(P, { iter = 300 } = {}) {
+  let v = P.v.map(x => x.slice());
+  const E = aristas(P);
+  for (let r = 0; r < iter; r++) {
+    const L = E.reduce((s, [a, b]) => s + len(sub(v[a], v[b])), 0) / E.length;
+    const acc = v.map(() => [0, 0, 0]), cnt = v.map(() => 0);
+    for (const F of P.f) {
+      const n = F.length, q = F.map(i => v[i]), c = centro(q), nn = newell(q);
+      const d0 = sub(q[0], c), u = nrm(sub(d0, mul(nn, dot(d0, nn)))), w = cross(nn, u);
+      const R = L / (2 * Math.sin(Math.PI / n));
+      let sx = 0, sy = 0;
+      q.forEach((p, i) => { const d = sub(p, c), a = Math.atan2(dot(d, w), dot(d, u)) - 2 * Math.PI * i / n; sx += Math.cos(a); sy += Math.sin(a); });
+      const fi = Math.atan2(sy, sx);
+      F.forEach((vi, i) => {
+        const a = fi + 2 * Math.PI * i / n;
+        acc[vi] = add(acc[vi], add(c, add(mul(u, R * Math.cos(a)), mul(w, R * Math.sin(a))))); cnt[vi]++;
+      });
+    }
+    v = v.map((x, i) => cnt[i] ? lerp(x, mul(acc[i], 1 / cnt[i]), 0.5) : x);
+    const g = centro(v); v = v.map(x => sub(x, g));
+  }
+  return orientar({ v, f: P.f });
+}
+
 // ---------- Operadores propios, no canónicos (ejemplos para ampliar) ----------
 
 /** Extruir: cada cara se encoge (inset) y se levanta; los laterales salen como cuadriláteros. */
@@ -168,17 +205,18 @@ export function ruido(P, { cantidad = 0.05, semilla = 7 } = {}) {
 }
 
 // ---------- Registro ----------
-// tipo: 'conway' (letra de la notación), 'propio' (topología no canónica), 'deformacion' (solo geometría).
+// tipo: 'conway' (letra de la notación), 'ajuste' (canonizar, regularizar), 'propio' (topología no canónica), 'deformacion' (solo geometría).
 // params: { nombre: { min, max, paso, def, etiqueta } }
 export const OPERADORES = {
   d: { nombre: 'Dual', tipo: 'conway', aplicar: dual },
   a: { nombre: 'Rectificar', tipo: 'conway', aplicar: ambo },
-  t: { nombre: 'Truncar', tipo: 'conway', aplicar: truncar, params: { t: { min: 0.02, max: 0.49, paso: 0.01, def: 1 / 3, etiqueta: 'Profundidad' } } },
+  t: { nombre: 'Truncar', tipo: 'conway', aplicar: truncar, params: { t: { min: 0.02, max: 0.49, paso: 0.001, def: null, etiqueta: 'Profundidad', auto: tExacto } } },
   k: { nombre: 'Pirámides', tipo: 'conway', aplicar: kis, params: { h: { min: -0.8, max: 2, paso: 0.01, def: 0.3, etiqueta: 'Altura' }, soloLados: { min: 0, max: 12, paso: 1, def: 0, etiqueta: 'Solo caras de n lados (0 = todas)' } } },
   x: { nombre: 'Estrellar', tipo: 'conway', aplicar: estrellar },
   g: { nombre: 'Giro', tipo: 'conway', aplicar: giro },
   c: { nombre: 'Chaflán', tipo: 'conway', aplicar: chaflan, params: { t: { min: 0.05, max: 0.45, paso: 0.01, def: 0.3, etiqueta: 'Ancho' } } },
-  canon: { nombre: 'Canonizar', tipo: 'conway', aplicar: canonizar, params: { iter: { min: 10, max: 600, paso: 10, def: 200, etiqueta: 'Iteraciones' } } },
+  reg: { nombre: 'Regularizar', tipo: 'ajuste', aplicar: regularizar, params: { iter: { min: 0, max: 1000, paso: 10, def: 300, etiqueta: 'Iteraciones' } } },
+  canon: { nombre: 'Canonizar', tipo: 'ajuste', aplicar: canonizar, params: { iter: { min: 10, max: 600, paso: 10, def: 200, etiqueta: 'Iteraciones' } } },
   extruir: { nombre: 'Extruir caras', tipo: 'propio', aplicar: extruir, params: { inset: { min: 0, max: 0.9, paso: 0.01, def: 0.25, etiqueta: 'Encogido' }, altura: { min: -1, max: 1.5, paso: 0.01, def: 0.15, etiqueta: 'Altura' }, soloLados: { min: 0, max: 12, paso: 1, def: 0, etiqueta: 'Solo caras de n lados (0 = todas)' } } },
   calar: { nombre: 'Calar caras', tipo: 'propio', aplicar: calar, params: { marco: { min: 0.05, max: 0.9, paso: 0.01, def: 0.2, etiqueta: 'Marco' }, soloLados: { min: 0, max: 12, paso: 1, def: 0, etiqueta: 'Solo caras de n lados (0 = todas)' } } },
   quitar: { nombre: 'Quitar caras', tipo: 'propio', aplicar: quitarCaras, params: { lados: { min: 3, max: 12, paso: 1, def: 3, etiqueta: 'Lados' } } },

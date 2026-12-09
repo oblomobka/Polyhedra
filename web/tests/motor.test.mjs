@@ -31,3 +31,20 @@ test('calar y quitar caras abren la superficie', () => {
 });
 
 test('notación inválida devuelve null', () => { assert.equal(desdeConway('zzQ'), null); });
+
+test('modo exacto: arquimedianos uniformes con los diedros conocidos', async () => {
+  const { datos: d } = await import('../src/motor/datos.js');
+  const casos = { tC: [90, 125.26], eC: [135, 144.74], sC: [142.98, 153.23], sD: [152.93, 164.18], bD: [142.62, 148.28, 159.09] };
+  for (const [n, diedros] of Object.entries(casos)) {
+    const r = d(evaluar(desdeConway(n, { modo: 'exacto' })));
+    assert.equal(r.aristas.length, 1, n + ': todas las aristas iguales');
+    assert.deepEqual(r.diedros.map(([x]) => +x.toFixed(2)), diedros, n);
+  }
+});
+
+test('evaluarPasos devuelve semilla y un sólido por paso', async () => {
+  const { evaluarPasos, aConway } = await import('../src/motor/pila.js');
+  const pila = desdeConway('sC');
+  assert.equal(evaluarPasos(pila).length, pila.pasos.length + 1);
+  assert.equal(aConway(pila).conway, 'sC');
+});
