@@ -5,7 +5,7 @@ import { datos } from './motor/datos.js';
 import { desplegar } from './motor/despliegue.js';
 import { Visor } from './vista/visor3d.js';
 import { miniatura } from './vista/miniatura.js';
-import { svgDespliegue } from './vista/despliegue-svg.js';
+import { svgDespliegue, escalaMM, RESERVA_PIEZA } from './vista/despliegue-svg.js';
 import { COLORES, colorDe } from './vista/colores.js';
 import { aOBJ, aSTL, aSCAD, descargar } from './vista/exportar.js';
 import { CATALOGO, NOMBRES } from './catalogo.js';
@@ -178,21 +178,46 @@ function pintarDatos() {
 
 // ---------- despliegue y exportación ----------
 let tNet = 0;
-function despliegueLuego() { clearTimeout(tNet); tNet = setTimeout(() => { net = desplegar(P); pintarDespliegue(); }, 200); }
-const opcionesNet = laser => ({ mm: +$('mm').value || 40, pestanas: $('pestanas').checked, numeros: $('numeros').checked, color: $('colorear').checked, laser });
+/** Hoja elegida en mm, o null si no hay límite. */
+function hojaElegida() {
+  const v = $('hoja').value; $('hojaotra').hidden = v !== 'otra';
+  if (!v) return null;
+  const [w, h] = v === 'otra' ? [+$('hw').value || 300, +$('hh').value || 200] : v.split('x').map(Number);
+  return { w, h, margen: Math.max(0, +$('margen').value || 0) };
+}
+function despliegueLuego() {
+  clearTimeout(tNet);
+  tNet = setTimeout(() => {
+    const hoja = hojaElegida(), esc = escalaMM(P, +$('mm').value || 40);
+    const limite = hoja ? { w: (hoja.w - 2 * hoja.margen - RESERVA_PIEZA) / esc, h: (hoja.h - 2 * hoja.margen - RESERVA_PIEZA) / esc } : null;
+    net = desplegar(P, { limite: limite && limite.w > 0 && limite.h > 0 ? limite : null }); pintarDespliegue();
+  }, 200);
+}
+const opcionesNet = laser => ({ mm: +$('mm').value || 40, pestanas: $('pestanas').checked, numeros: $('numeros').checked, color: $('colorear').checked, laser, hoja: hojaElegida() });
 function pintarDespliegue() {
   if (!net) return;
   const r = svgDespliegue(P, net, opcionesNet(false));
   $('despliegue').innerHTML = r.svg;
-  $('netmeta').textContent = `Tamaño: ${Math.round(r.ancho)} × ${Math.round(r.alto)} mm · ${P.f.length} caras · ${r.pegar} aristas para pegar` +
-    (net.piezas > 1 ? ` · ${net.piezas} piezas (A, B…) para no solapar: las aristas con el mismo número unen también piezas distintas` : ' · una sola pieza') +
+  const hoja = hojaElegida();
+  $('netmeta').textContent = (hoja ? `${r.nHojas} ${r.nHojas === 1 ? 'hoja' : 'hojas'} de ${r.ancho} × ${r.alto} mm` : `Tamaño: ${Math.round(r.ancho)} × ${Math.round(r.alto)} mm`) +
+    ` · ${P.f.length} caras · ${r.pegar} aristas para pegar` +
+    (net.piezas > 1 ? ` · ${net.piezas} piezas (A, B…): las aristas con el mismo número unen también piezas distintas` : ' · una sola pieza') +
+    (r.grande ? ` · Ojo: ${r.grande} ${r.grande === 1 ? 'pieza no cabe' : 'piezas no caben'} en la hoja ni girada; baja la arista o elige una hoja mayor.` : '') +
     (r.sinPestana.length ? ` · Sin sitio para pestaña en las aristas ${r.sinPestana.join(', ')}: únelas con cinta.` : '');
 }
+['hoja', 'hw', 'hh', 'margen'].forEach(id => $(id).addEventListener('input', () => { guardarHoja(); despliegueLuego(); }));
+$('mm').addEventListener('change', despliegueLuego);
+function guardarHoja() { try { localStorage.setItem('atlas-hoja', JSON.stringify({ v: $('hoja').value, w: $('hw').value, h: $('hh').value, m: $('margen').value })); } catch {} }
+try { const g = JSON.parse(localStorage.getItem('atlas-hoja')); if (g) { $('hoja').value = g.v; $('hw').value = g.w; $('hh').value = g.h; $('margen').value = g.m; } } catch {}
 ['pestanas', 'numeros', 'colorear'].forEach(id => $(id).addEventListener('change', pintarDespliegue));
 $('mm').addEventListener('input', pintarDespliegue);
 const factorMM = () => (+$('mm').value || 40) / datos(P).aristaMin;
 const nombre = ext => `poliedro-${$('nota').textContent.replace(/[^\w-]/g, '')}.${ext}`;
-$('bsvg').onclick = () => descargar(nombre('svg'), svgDespliegue(P, net || desplegar(P), opcionesNet(true)).svg, 'image/svg+xml');
+$('bsvg').onclick = () => {
+  const r = svgDespliegue(P, net || desplegar(P), opcionesNet(true));
+  if (r.hojas.length === 1) return descargar(nombre('svg'), r.hojas[0], 'image/svg+xml');
+  r.hojas.forEach((h, i) => setTimeout(() => descargar(nombre('svg').replace(/\.svg$/, `-hoja${i + 1}.svg`), h, 'image/svg+xml'), i * 400));
+};
 $('bobj').onclick = () => descargar(nombre('obj'), aOBJ(P, factorMM()));
 $('bstl').onclick = () => descargar(nombre('stl'), aSTL(P, factorMM()));
 $('bscad').onclick = () => descargar(nombre('scad'), aSCAD(P, factorMM(), $('nota').textContent));

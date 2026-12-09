@@ -56,3 +56,18 @@ test('los despliegues con estrellas se parten en piezas sin ninguna cara solapad
       assert.ok(!seSolapan(net.poly[i], net.poly[j]), `${n}: caras ${i} y ${j}`);
   }
 });
+
+test('con hoja A4 todas las piezas caben dentro de su hoja', async () => {
+  const { svgDespliegue, escalaMM, RESERVA_PIEZA } = await import('../src/vista/despliegue-svg.js');
+  const hoja = { w: 210, h: 297, margen: 10 };
+  for (const [n, mm] of [['eD', 30], ['tI', 25], ['xD', 30]]) {
+    const P = evaluar(desdeConway(n)), esc = escalaMM(P, mm);
+    const net = desplegar(P, { limite: { w: (hoja.w - 2 * hoja.margen - RESERVA_PIEZA) / esc, h: (hoja.h - 2 * hoja.margen - RESERVA_PIEZA) / esc } });
+    for (let i = 0; i < net.poly.length; i++) for (let j = i + 1; j < net.poly.length; j++)
+      assert.ok(!seSolapan(net.poly[i], net.poly[j]), `${n}: caras ${i} y ${j}`);
+    const r = svgDespliegue(P, net, { mm, hoja, laser: true });
+    assert.equal(r.grande, 0, n);
+    for (const s of r.hojas) for (const [, x, y] of s.matchAll(/(-?[\d.]+),(-?[\d.]+)/g))
+      assert.ok(+x >= -0.01 && +x <= hoja.w + 0.01 && +y >= -0.01 && +y <= hoja.h + 0.01, `${n}: punto ${x},${y} fuera de la hoja`);
+  }
+});

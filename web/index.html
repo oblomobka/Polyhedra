@@ -75,8 +75,24 @@
     <label class="chk"><input type="checkbox" id="colorear" checked> Colorear caras</label>
     <label class="chk">Arista más corta <input type="number" id="mm" min="5" max="400" value="40"> mm</label>
   </div>
+  <div class="netc">
+    <label class="chk" for="hoja">Hoja</label>
+    <select id="hoja">
+      <option value="">Sin límite (una lámina)</option>
+      <option value="210x297" selected>A4 · 210 × 297 mm</option>
+      <option value="297x420">A3 · 297 × 420 mm</option>
+      <option value="420x594">A2 · 420 × 594 mm</option>
+      <option value="594x841">A1 · 594 × 841 mm</option>
+      <option value="500x700">50 × 70 cm</option>
+      <option value="700x1000">70 × 100 cm</option>
+      <option value="600x400">Láser 600 × 400 mm</option>
+      <option value="otra">Otra medida…</option>
+    </select>
+    <span class="chk" id="hojaotra" hidden><input type="number" id="hw" min="50" max="3000" value="300" aria-label="Ancho de la hoja en mm"> × <input type="number" id="hh" min="50" max="3000" value="200" aria-label="Alto de la hoja en mm"> mm</span>
+    <label class="chk">Margen <input type="number" id="margen" min="0" max="50" value="10"> mm</label>
+  </div>
   <div class="row exp">
-    <button type="button" id="bsvg">SVG láser</button>
+    <button type="button" id="bsvg">SVG láser (una por hoja)</button>
     <button type="button" id="bobj">OBJ</button>
     <button type="button" id="bstl">STL</button>
     <button type="button" id="bscad">OpenSCAD</button>

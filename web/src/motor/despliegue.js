@@ -24,7 +24,10 @@ export function seSolapan(p, q) {
  * ady[fi][i] = { a, b, g } arista i de la cara fi y la cara vecina g (undefined si es borde abierto);
  * pieza[fi] = índice de la pieza de la cara fi; piezas = número de piezas; solapes = 0.
  */
-export function desplegar(P, { intentos = 24, separacion = 0.5 } = {}) {
+export function desplegar(P, { intentos = 24, separacion = 0.5, limite = null } = {}) {
+  // limite = { w, h } en las unidades del modelo: ninguna pieza puede pasar de ese rectángulo (en cualquiera de los dos sentidos)
+  const cabe = c => !limite || ((c[1] - c[0] <= limite.w && c[3] - c[2] <= limite.h) || (c[1] - c[0] <= limite.h && c[3] - c[2] <= limite.w));
+  const unir = (a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])];
   const F = P.f.length, fe = mapaCaras(P), N = P.f.map(f => newell(puntos(P, f)));
   const ady = P.f.map(f => f.map((a, i) => { const b = f[(i + 1) % f.length]; return { a, b, g: fe.get(b + ',' + a) }; }));
   const colocar = (fi, a, b, A2, B2) => {
@@ -45,6 +48,7 @@ export function desplegar(P, { intentos = 24, separacion = 0.5 } = {}) {
       const f0 = P.f[r0], l = len(sub(P.v[f0[1]], P.v[f0[0]]));
       pos[r0] = colocar(r0, f0[0], f0[1], [0, 0], [l, 0]); pieza[r0] = k;
       const p0 = f0.map(i => pos[r0][i]); colocadas.push({ poly: p0, caja: caja(p0) });
+      let cajaPieza = caja(p0);
       const cola = [r0];
       while (cola.length) {
         const fi = profundidad ? cola.pop() : cola.shift();
@@ -52,11 +56,13 @@ export function desplegar(P, { intentos = 24, separacion = 0.5 } = {}) {
           if (g == null || pieza[g] >= 0) continue;
           const m = colocar(g, a, b, pos[fi][a], pos[fi][b]), pg = P.f[g].map(i => m[i]), cg = caja(pg);
           if (choca(pg, cg, colocadas)) continue; // se intentará por otra arista o irá a otra pieza
-          pos[g] = m; pieza[g] = k; colocadas.push({ poly: pg, caja: cg });
+          const nueva = unir(cajaPieza, cg);
+          if (!cabe(nueva)) continue; // no cabe en la hoja: irá a otra pieza
+          cajaPieza = nueva; pos[g] = m; pieza[g] = k; colocadas.push({ poly: pg, caja: cg });
           arbol.add(Math.min(fi, g) + '_' + Math.max(fi, g)); cola.push(g);
         }
       }
-      grupos.push(colocadas);
+      colocadas.cajaPieza = cajaPieza; grupos.push(colocadas);
     }
     // Las piezas de una sola cara se intentan pegar a otra pieza por cualquiera de sus aristas.
     for (let k = 0; k < grupos.length; k++) {
@@ -66,8 +72,8 @@ export function desplegar(P, { intentos = 24, separacion = 0.5 } = {}) {
       for (const { a, b, g } of ady[fi]) {
         if (g == null || pieza[g] === k) continue;
         const m = colocar(fi, a, b, pos[g][a], pos[g][b]), pf = P.f[fi].map(i => m[i]), cf = caja(pf), destino = pieza[g];
-        if (choca(pf, cf, grupos[destino])) continue;
-        pos[fi] = m; pieza[fi] = destino; grupos[destino].push({ poly: pf, caja: cf }); grupos[k] = null;
+        if (!grupos[destino] || choca(pf, cf, grupos[destino]) || !cabe(unir(grupos[destino].cajaPieza, cf))) continue;
+        pos[fi] = m; pieza[fi] = destino; grupos[destino].push({ poly: pf, caja: cf }); grupos[destino].cajaPieza = unir(grupos[destino].cajaPieza, cf); grupos[k] = null;
         arbol.add(Math.min(fi, g) + '_' + Math.max(fi, g)); break;
       }
     }
