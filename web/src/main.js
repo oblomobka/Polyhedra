@@ -183,7 +183,8 @@ function pintarDespliegue() {
   const r = svgDespliegue(P, net, opcionesNet(false));
   $('despliegue').innerHTML = r.svg;
   $('netmeta').textContent = `Tamaño: ${Math.round(r.ancho)} × ${Math.round(r.alto)} mm · ${P.f.length} caras · ${r.pegar} aristas para pegar` +
-    (net.piezas > 1 ? ` · ${net.piezas} piezas` : '') + (net.solapes ? ` · Ojo: ${net.solapes} caras se solapan; córtalo en varias piezas.` : '');
+    (net.piezas > 1 ? ` · ${net.piezas} piezas (A, B…) para no solapar: las aristas con el mismo número unen también piezas distintas` : ' · una sola pieza') +
+    (r.sinPestana.length ? ` · Sin sitio para pestaña en las aristas ${r.sinPestana.join(', ')}: únelas con cinta.` : '');
 }
 ['pestanas', 'numeros', 'colorear'].forEach(id => $(id).addEventListener('change', pintarDespliegue));
 $('mm').addEventListener('input', pintarDespliegue);

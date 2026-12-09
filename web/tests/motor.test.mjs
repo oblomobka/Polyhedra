@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { desdeConway, evaluar } from '../src/motor/pila.js';
 import { datos } from '../src/motor/datos.js';
-import { desplegar } from '../src/motor/despliegue.js';
+import { desplegar, seSolapan } from '../src/motor/despliegue.js';
 
 const CASOS = { T: [4, 6, 4], C: [8, 12, 6], tI: [60, 90, 32], eD: [60, 120, 62], sC: [24, 60, 38], jD: [32, 60, 30], cD: [80, 120, 42], A5: [10, 20, 12], P7: [14, 21, 9], xD: [32, 90, 60], Sh: [20, 36, 18], Du: [12, 18, 8], tSh: [72, 108, 38] };
 
@@ -47,4 +47,12 @@ test('evaluarPasos devuelve semilla y un sólido por paso', async () => {
   const pila = desdeConway('sC');
   assert.equal(evaluarPasos(pila).length, pila.pasos.length + 1);
   assert.equal(aConway(pila).conway, 'sC');
+});
+
+test('los despliegues con estrellas se parten en piezas sin ninguna cara solapada', () => {
+  for (const n of ['xD', 'xI', 'xO', 'tSh']) {
+    const net = desplegar(evaluar(desdeConway(n)));
+    for (let i = 0; i < net.poly.length; i++) for (let j = i + 1; j < net.poly.length; j++)
+      assert.ok(!seSolapan(net.poly[i], net.poly[j]), `${n}: caras ${i} y ${j}`);
+  }
 });
