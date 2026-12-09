@@ -111,7 +111,9 @@ function pintarTira() {
     h += `<li class="flecha" aria-hidden="true">›</li>` + tarjeta(i, (o.tipo === 'conway' ? p.op + ' · ' : '') + o.nombre, `${Q.f.length} caras`, Q, cls);
   });
   $('tira').innerHTML = h;
-  $('tira').querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // Solo desplaza la tira en horizontal: scrollIntoView movería también la página entera.
+  const t = $('tira'), sel = t.querySelector('.sel');
+  if (sel) { const a = sel.offsetLeft - t.offsetLeft, b = a + sel.offsetWidth; if (a < t.scrollLeft) t.scrollLeft = a - 8; else if (b > t.scrollLeft + t.clientWidth) t.scrollLeft = b - t.clientWidth + 8; }
 }
 $('tira').addEventListener('click', e => {
   const b = e.target.closest('button[data-ir]'); if (!b) return;
