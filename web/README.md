@@ -32,7 +32,21 @@ Un diseño es un JSON pequeño:
 ] }
 ```
 
-Los pasos se aplican en orden, como los modificadores de Blender. Cada paso se puede activar o desactivar, reordenar y ajustar con sus deslizadores. La notación de Conway (`tI`, `sD`, `dkC`…) es solo un atajo que se traduce a una pila; si marcas "forma canónica" inserta un paso `canon` tras cada operador. Sin él, los parámetros (profundidad de truncado, altura de pirámide…) deforman de forma continua y no canónica.
+Los pasos se aplican en orden, como los modificadores de Blender. Cada paso se puede activar o desactivar, reordenar y ajustar con sus deslizadores.
+
+### Recorrido
+
+Bajo el visor, el **recorrido** muestra la semilla y cada paso con una miniatura y su número de caras. Al pulsar una tarjeta, o con *Paso atrás* y *Paso adelante* (también con las flechas del teclado), ves el sólido en ese punto y editas ese paso. Los pasos posteriores quedan pendientes, en gris, y no se pierden. Un operador nuevo se inserta justo detrás del paso que estás viendo. *Deshacer* y *Rehacer* (Ctrl+Z, Ctrl+Mayús+Z) y el *Historial de cambios* recuperan cualquier estado anterior.
+
+### Notación de Conway y modos
+
+La notación (`tI`, `sD`, `dkC`…) es un atajo que se traduce a pasos. Lo que se añade tras cada operador depende del modo:
+
+- **Exacto** (por defecto): truncar usa el valor que deja polígonos regulares, por ejemplo t = 1/(2+√2) en el cubo, y tras truncar o rectificar se añade **Regularizar**. Salen los arquimedianos uniformes, con aristas iguales y los mismos diedros que los `.scad` del repositorio, y con `d` sus duales catalanes exactos (`dtC`, `jC`, `dsC`…).
+- **Canónico**: canoniza tras cada operador (algoritmo de Hart). Caras planas y aristas tangentes a una esfera, pero de longitudes distintas.
+- **Libre**: sin ajustes, mandan los deslizadores. Solo el giro se aplana siempre, porque si no el romo sale roto.
+
+Regularizar y Canonizar también se pueden añadir a mano en cualquier punto; con pocas iteraciones dan formas intermedias.
 
 El estado completo viaja en el `#` de la URL: copiar el enlace es compartir el diseño.
 
@@ -41,17 +55,19 @@ El estado completo viaja en el `#` de la URL: copiar el enlace es compartir el d
 ```
 index.html                 página y mapa de importación de three.js
 estilo.css
-src/main.js                interfaz: pila, datos, despliegue, exportación
+src/main.js                interfaz: recorrido, historial, datos, despliegue, exportación
+src/catalogo.js            catálogo de sólidos con nombre
 src/motor/                 geometría pura, sin DOM ni three.js (se prueba en node)
   vec.js                   vectores [x,y,z]
   poliedro.js              { v, f }, aristas, anillos de vértices, orientar, normalizar
   semillas.js              T C O D I, prismas, antiprismas, pirámides, Sharp y Durero
   operadores.js            Conway, transformaciones propias, deformaciones y el REGISTRO
-  pila.js                  notación de Conway → pila, y evaluación de la pila
+  pila.js                  notación de Conway → pila (modos), evaluación paso a paso
   datos.js                 Euler, caras, grados, ángulos diedros, aristas
   despliegue.js            desplegado plano con detección de solapes
 src/vista/
   visor3d.js               escena three.js con OrbitControls
+  miniatura.js             miniaturas SVG del recorrido
   despliegue-svg.js        SVG en pantalla y para láser (mm, rojo corte, azul plegado)
   exportar.js              OBJ (conserva polígonos), STL, OpenSCAD, descargas
   colores.js               color por número de lados
@@ -74,13 +90,14 @@ pellizcar: { nombre: 'Pellizcar', tipo: 'deformacion', aplicar: pellizcar,
   params: { fuerza: { min: 0, max: 1, paso: 0.01, def: 0.3, etiqueta: 'Fuerza' } } },
 ```
 
-Aparece sola en el desplegable "Añadir", con sus deslizadores. Tipos: `conway`, `propio` (cambia la topología) y `deformacion` (solo mueve vértices).
+Aparece sola entre los botones, con sus deslizadores en el panel del paso. Tipos: `conway`, `propio` (cambia la topología) y `deformacion` (solo mueve vértices).
 
 Utilidades que ayudan: `anillos(P)` da para cada vértice sus vecinos y caras en orden; `mapaCaras(P)` da la cara a cada lado de una arista; `newell` y `centro` dan normal y centro de una cara.
 
 ## Qué incluye ya
 
-- Conway: dual, rectificar, truncar, pirámides, estrellar, giro, chaflán, canonizar, y los compuestos e, j, o, b, m, s.
+- Conway: dual, rectificar, truncar, pirámides, estrellar, giro, chaflán, y los compuestos e, j, o, b, m, s.
+- Ajustes: regularizar (aristas iguales, polígonos regulares) y canonizar (forma canónica de Hart).
 - Propias: extruir caras, calar (abrir huecos con marco), quitar caras de n lados. Las tres admiten "solo caras de n lados".
 - Deformaciones: torsión, estirar, inflar, ondular, ruido con semilla.
 - Datos: V − A + C, tipos de cara, grado de vértices, ángulos diedros agrupados, relación de aristas.
@@ -91,3 +108,4 @@ Utilidades que ayudan: `anillos(P)` da para cada vértice sus vecinos y caras en
 - El despliegue prueba varias raíces y elige el que no se solapa. Con estrellados o tras extrusiones fuertes puede solaparse: el aviso lo dice y conviene cortarlo en piezas.
 - Las caras se triangulan en abanico desde su centro; las caras muy cóncavas se verán mal.
 - "Dual" asume caras más o menos planas y el sólido centrado en el origen.
+- "Regularizar" busca aristas iguales y caras regulares: sobre topologías que no admiten esa forma (Sharp, catalanes) deforma el sólido.

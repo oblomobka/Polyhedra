@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atlas de poliedros</title>
-<meta name="description" content="Taller para entender, transformar y fabricar poliedros: operadores de Conway, transformaciones propias, despliegues para láser y exportación a OBJ y STL.">
+<meta name="description" content="Taller para entender, transformar y fabricar poliedros: operadores de Conway exactos, transformaciones propias, recorrido de pasos, despliegues para láser y exportación a OBJ, STL y OpenSCAD.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
@@ -19,30 +19,49 @@
 <div class="band"><div class="wrap">
   <header class="top">
     <div><h1>Atlas de poliedros</h1>
-      <p>Una semilla y una pila de transformaciones. Las de Conway dan los sólidos clásicos; las propias y las deformaciones abren el juego al diseño.</p></div>
+      <p>Elige una semilla, aplícale operaciones y mira cómo cambian sus caras, sus ángulos y su despliegue. Cada paso queda en el recorrido: puedes volver atrás, retocarlo o seguir por otro camino.</p></div>
     <div class="key" id="leyenda"></div>
   </header>
   <div class="tool">
-    <div class="view" id="visor" aria-label="Poliedro en 3D, arrastra para girarlo">
-      <div class="nota" id="nota"></div>
-      <div class="eul" id="euler"></div>
+    <div class="izq">
+      <div class="view" id="visor" aria-label="Poliedro en 3D, arrastra para girarlo">
+        <div class="nota" id="nota"></div><div class="nom" id="nom"></div>
+        <div class="hint">arrastra para girar</div>
+        <div class="eul" id="euler"></div>
+      </div>
+      <div class="rec">
+        <div class="reccab">
+          <span class="lab">Recorrido</span>
+          <span class="row">
+            <button type="button" id="atras" title="Ver el sólido un paso antes">◀ Paso atrás</button>
+            <button type="button" id="adelante" title="Ver el sólido un paso después">Paso adelante ▶</button>
+            <button type="button" id="deshacer" title="Deshacer (Ctrl+Z)">Deshacer</button>
+            <button type="button" id="rehacer" title="Rehacer (Ctrl+Mayús+Z)">Rehacer</button>
+          </span>
+        </div>
+        <ol class="tira" id="tira" aria-label="Pasos del recorrido"></ol>
+        <details class="hist"><summary>Historial de cambios</summary><ol id="historial"></ol></details>
+      </div>
     </div>
     <div class="pan">
       <div class="grp">
-        <label for="notacion">Notación de Conway (de derecha a izquierda)</label>
+        <label for="notacion">Notación de Conway (se lee de derecha a izquierda)</label>
         <form class="row" id="fnot">
           <input type="text" id="notacion" autocomplete="off" spellcheck="false" placeholder="tI, sD, dkC, P6…">
-          <button type="submit">Cargar</button>
+          <button type="submit">Aplicar</button>
         </form>
-        <label class="chk"><input type="checkbox" id="canonica" checked> Insertar forma canónica tras cada operador</label>
+        <div class="row modo" role="radiogroup" aria-label="Ajuste tras cada operador">
+          <label class="chk"><input type="radio" name="modo" value="exacto" checked> Exacto</label>
+          <label class="chk"><input type="radio" name="modo" value="canonico"> Canónico</label>
+          <label class="chk"><input type="radio" name="modo" value="libre"> Libre</label>
+        </div>
+        <p class="ayuda" id="ayudamodo"></p>
         <div class="err" id="error" role="status"></div>
       </div>
       <div class="grp"><span class="lab">Semilla</span><div class="row seed" id="semillas"></div></div>
-      <div class="grp">
-        <div class="pilacab"><span class="lab">Pila de transformaciones</span><span class="row"><button type="button" id="deshacer">Deshacer</button><button type="button" id="enlace">Copiar enlace</button></span></div>
-        <ol class="pila" id="pila"></ol>
-        <div class="row"><select id="nuevo" aria-label="Transformación a añadir"></select><button type="button" id="anadir">Añadir</button></div>
-      </div>
+      <div class="grp"><span class="lab">Operadores de Conway</span><div class="ops" id="opsc"></div></div>
+      <div class="grp"><span class="lab">Ajustes, transformaciones propias y deformaciones</span><div class="ops" id="opsp"></div></div>
+      <div class="grp paso" id="paso"></div>
       <div class="dat" id="datos"></div>
     </div>
   </div>
@@ -57,17 +76,48 @@
     <label class="chk">Arista más corta <input type="number" id="mm" min="5" max="400" value="40"> mm</label>
   </div>
   <div class="row exp">
-    <button type="button" id="bsvg">Descargar SVG láser</button>
-    <button type="button" id="bobj">Descargar OBJ</button>
-    <button type="button" id="bstl">Descargar STL</button>
-    <button type="button" id="bscad">Descargar OpenSCAD</button>
-    <button type="button" id="bpng">Descargar imagen</button>
-    <button type="button" id="bjson">Guardar diseño (JSON)</button>
+    <button type="button" id="bsvg">SVG láser</button>
+    <button type="button" id="bobj">OBJ</button>
+    <button type="button" id="bstl">STL</button>
+    <button type="button" id="bscad">OpenSCAD</button>
+    <button type="button" id="bpng">Imagen</button>
+    <button type="button" id="bjson">Diseño (JSON)</button>
+    <button type="button" id="enlace">Copiar enlace</button>
   </div>
   <div class="netv" id="despliegue"></div>
   <p class="meta" id="netmeta"></p>
-  <p class="meta">El archivo OpenSCAD trae un <code>polyhedron()</code> con puntos y caras listos para seguir trabajando en el estilo de los sólidos de este repositorio.</p>
-  <p class="meta">Continua: corte. Discontinua: plegado. En el SVG láser el corte va en rojo y el plegado en azul. Las aristas con el mismo número se pegan entre sí. OBJ y STL salen a la misma escala en mm.</p>
+  <p class="meta">Continua: corte. Discontinua: plegado (hendir antes con un punzón romo). En el SVG láser el corte va en rojo y el plegado en azul. Las aristas con el mismo número se pegan entre sí. OBJ, STL y OpenSCAD salen a la misma escala en mm; el OpenSCAD trae un <code>polyhedron()</code> como los sólidos de este repositorio.</p>
+</div></div>
+
+<div class="band"><div class="wrap">
+<h2>Ruta de exploración</h2>
+<div class="cols">
+<section style="--c:var(--co)"><h3>Entender</h3><ul>
+<li><b>Familias.</b> 5 platónicos (caras y vértices idénticos), 13 arquimedianos (caras regulares de varios tipos, vértices idénticos), 13 catalanes (sus duales: caras idénticas), 92 sólidos de Johnson (caras regulares sin más simetría), prismas y antiprismas infinitos, y 4 estrellados de Kepler-Poinsot.</li>
+<li><b>Dualidad.</b> Cada cara se vuelve vértice y cada vértice cara: <button class="go" data-n="C">cubo</button> y <button class="go" data-n="O">octaedro</button>, <button class="go" data-n="D">dodecaedro</button> e <button class="go" data-n="I">icosaedro</button>; el tetraedro es su propio dual. Prueba el botón d.</li>
+<li><b>Euler.</b> En todo poliedro sin agujeros V − A + C = 2; la cifra bajo el visor lo comprueba con cada paso. Descartes: los huecos angulares de todos los vértices suman siempre 720°.</li>
+<li><b>Simetría.</b> Tres grupos para casi todo: tetraédrico, octaédrico e icosaédrico. Los romos son quirales: existen en versión izquierda y derecha, como tus <code>SnubCube</code> levo y dextro.</li>
+<li><b>Exacto, canónico, libre.</b> Exacto regulariza tras truncar o rectificar: aristas iguales, como tus <code>.scad</code>. Canónico usa la forma de Hart: caras planas y aristas tangentes a una esfera, pero de longitudes distintas. Libre deja que los deslizadores manden.</li></ul></section>
+<section style="--c:var(--ye)"><h3>Fabricar</h3><ul>
+<li><b>Papel y cartulina.</b> 160 a 300 g/m², hendido antes de doblar, pestañas de 5 a 8 mm, cola blanca o cinta de doble cara.</li>
+<li><b>Corte láser en lámina rígida.</b> Las caras no se pliegan: el ángulo diedro (en los datos) dice cuánto biselar el canto o qué ángulo debe tener la pieza que une dos caras, como tus <code>FacesForSolids</code>.</li>
+<li><b>Bisagra viva.</b> Polipropileno de 0,5 a 0,8 mm o cartón hendido: el despliegue de una pieza se pliega sin pegamento.</li>
+<li><b>Estructura de aristas.</b> Varillas y nodos impresos: cada nodo necesita el grado del vértice y los ángulos entre aristas.</li>
+<li><b>Impresión 3D.</b> STL directo para piezas pequeñas; en grandes, caras con cantos en ángulo y ensamblaje.</li>
+<li><b>Ensambles sin cola.</b> Ranuras entrelazadas e imanes en las caras para módulos combinables.</li></ul></section>
+<section style="--c:var(--ve)"><h3>Alterar</h3><ul>
+<li><b>Truncar</b> los vértices: <button class="go" data-n="tC">cubo truncado</button>. En modo libre la profundidad recorre de cubo a cuboctaedro.</li>
+<li><b>Rectificar</b> hasta el centro de las aristas: <button class="go" data-n="aD">icosidodecaedro</button>.</li>
+<li><b>Estrellar</b> prolongando las caras: <button class="go" data-n="xD">pequeño dodecaedro estrellado</button>, <button class="go" data-n="xO">estrella octángula</button>.</li>
+<li><b>Romo</b>, giro que rompe la simetría especular: <button class="go" data-n="sD">dodecaedro romo</button>.</li>
+<li><b>Chaflán</b>, aristas convertidas en hexágonos (Goldberg): <button class="go" data-n="cD">dodecaedro achaflanado</button>; su dual es una <button class="go" data-n="dcD">cúpula geodésica</button>.</li>
+<li><b>Zonoedros</b>, solo caras con lados paralelos: <button class="go" data-n="jC">rombododecaedro</button>, <button class="go" data-n="jD">rombotriacontaedro</button>.</li>
+<li><b>Teselar el espacio</b>: cubo, prisma hexagonal, <button class="go" data-n="tO">octaedro truncado</button> y rombododecaedro llenan el volumen sin huecos.</li>
+<li><b>Lo tuyo</b>: extruir, calar y quitar caras, torsión, ondular… se apilan sobre cualquier sólido, también sobre <button class="go" data-n="Sh">Sharp</button> y <button class="go" data-n="Du">Durero</button>.</li></ul></section>
+</div></div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2>Catálogo</h2><div class="cat" id="catalogo"></div>
 </div></div>
 <script type="module" src="src/main.js"></script>
 </body>
