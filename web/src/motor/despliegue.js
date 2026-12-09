@@ -58,14 +58,31 @@ export function desplegar(P, { intentos = 24, separacion = 0.5 } = {}) {
       }
       grupos.push(colocadas);
     }
-    return { pos, pieza, arbol, piezas: grupos.length };
+    // Las piezas de una sola cara se intentan pegar a otra pieza por cualquiera de sus aristas.
+    for (let k = 0; k < grupos.length; k++) {
+      const caras = [...pieza.keys()].filter(fi => pieza[fi] === k);
+      if (caras.length !== 1) continue;
+      const fi = caras[0];
+      for (const { a, b, g } of ady[fi]) {
+        if (g == null || pieza[g] === k) continue;
+        const m = colocar(fi, a, b, pos[g][a], pos[g][b]), pf = P.f[fi].map(i => m[i]), cf = caja(pf), destino = pieza[g];
+        if (choca(pf, cf, grupos[destino])) continue;
+        pos[fi] = m; pieza[fi] = destino; grupos[destino].push({ poly: pf, caja: cf }); grupos[k] = null;
+        arbol.add(Math.min(fi, g) + '_' + Math.max(fi, g)); break;
+      }
+    }
+    // renumera las piezas que quedan
+    const vivas = grupos.map((g, k) => g ? k : -1).filter(k => k >= 0), nuevo = new Map(vivas.map((k, i) => [k, i]));
+    for (let fi = 0; fi < F; fi++) pieza[fi] = nuevo.get(pieza[fi]);
+    const sueltas = vivas.filter(k => grupos[k].length === 1).length;
+    return { pos, pieza, arbol, piezas: vivas.length, sueltas };
   };
 
   let mejor = null;
   const paso = Math.max(1, Math.floor(F / intentos));
   for (let r = 0; r < F && !(mejor && mejor.piezas === 1); r += paso) for (const prof of [false, true]) {
     const res = probar(r, prof);
-    if (!mejor || res.piezas < mejor.piezas) mejor = res;
+    if (!mejor || res.piezas < mejor.piezas || (res.piezas === mejor.piezas && res.sueltas < mejor.sueltas)) mejor = res;
     if (mejor.piezas === 1) break;
   }
 

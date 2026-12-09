@@ -8,7 +8,7 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
   let min = Infinity;
   P.f.forEach(f => f.forEach((a, i) => { min = Math.min(min, len(sub(P.v[a], P.v[f[(i + 1) % f.length]]))); }));
   const esc = Math.max(1, mm) / min, Q = poly.map(p => p.map(([x, y]) => [x * esc, -y * esc]));
-  const corte = [], pliegue = [], tabs = [], textos = [], num = new Map(), sinPestana = [];
+  const tabsCara = new Map(), corte = [], pliegue = [], tabs = [], textos = [], num = new Map(), sinPestana = [];
   let k = 0;
   const seg = (A, B) => `M${A[0].toFixed(2)} ${A[1].toFixed(2)}L${B[0].toFixed(2)} ${B[1].toFixed(2)}`;
   const geo = (A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), U = [dx / l, dy / l]; return { l, U, fuera: [-U[1], U[0]], dentro: [U[1], -U[0]] }; };
@@ -40,7 +40,7 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
     num.set(clave, ++k);
     occ.sort((x, y) => x.fi - y.fi);
     let elegida = null;
-    if (pestanas) for (const f of [[1, 50], [0.7, 32], [0.5, 20], [0.4, 12]]) { for (const o of occ) { const t = pestana(o, f); if (libre(t)) { elegida = o; tabs.push(t); break; } } if (elegida) break; }
+    if (pestanas) for (const f of [[1, 50], [0.7, 32], [0.5, 20], [0.4, 12]]) { for (const o of occ) { const t = pestana(o, f); if (libre(t)) { elegida = o; tabs.push(t); tabsCara.set(t, o.fi); break; } } if (elegida) break; }
     if (pestanas && !elegida) sinPestana.push(k);
     for (const o of occ) {
       if (o === elegida) pliegue.push(seg(o.A, o.B)); else corte.push(seg(o.A, o.B));
@@ -51,7 +51,16 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
       }
     }
   }
-  const todos = Q.flat().concat(tabs.flat());
+  // letra de cada pieza, encima de su esquina superior izquierda
+  const etiquetas = [];
+  if (piezas > 1) {
+    const L = Q.flat(), fs = Math.max(8, Math.max(Math.max(...L.map(p => p[0])) - Math.min(...L.map(p => p[0])), Math.max(...L.map(p => p[1])) - Math.min(...L.map(p => p[1]))) * 0.025);
+    for (let k = 0; k < piezas; k++) {
+      const pts = Q.filter((_, fi) => pieza[fi] === k).flat().concat(tabs.filter(t => pieza[tabsCara.get(t)] === k).flat()); if (!pts.length) continue;
+      etiquetas.push({ x: Math.min(...pts.map(p => p[0])), y: Math.min(...pts.map(p => p[1])) - fs * 0.3, fs, txt: String.fromCharCode(65 + (k % 26)) });
+    }
+  }
+  const todos = Q.flat().concat(tabs.flat(), etiquetas.flatMap(e => [[e.x, e.y - e.fs], [e.x + e.fs, e.y]]));
   const x0 = Math.min(...todos.map(p => p[0])) - 2, x1 = Math.max(...todos.map(p => p[0])) + 2;
   const y0 = Math.min(...todos.map(p => p[1])) - 2, y1 = Math.max(...todos.map(p => p[1])) + 2, w = x1 - x0, h = y1 - y0;
   const cc = laser ? '#ff0000' : 'currentColor', fc = laser ? '#0000ff' : 'currentColor';
@@ -63,14 +72,7 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
   s += tabs.map(t => `<polyline points="${tp(t)}" fill="none" stroke="${cc}" ${sw}/>`).join('');
   s += `<path d="${corte.join('')}" fill="none" stroke="${cc}" ${sw}/>`;
   s += `<path d="${pliegue.join('')}" fill="none" stroke="${fc}" ${sw} stroke-dasharray="${laser ? '2 1' : '5 4'}"/>`;
-  if (piezas > 1) { // letra de cada pieza en su esquina superior izquierda
-    const fs = Math.max(8, Math.max(w, h) * 0.03);
-    for (let k = 0; k < piezas; k++) {
-      const pts = Q.filter((_, fi) => pieza[fi] === k).flat(); if (!pts.length) continue;
-      const x = Math.min(...pts.map(p => p[0])), y = Math.min(...pts.map(p => p[1]));
-      s += `<text x="${(x - 1).toFixed(2)}" y="${(y + fs * 0.2).toFixed(2)}" font-size="${fs}" font-weight="700" fill="${laser ? '#000' : 'currentColor'}" font-family="Archivo,Arial,sans-serif">${String.fromCharCode(65 + (k % 26))}</text>`;
-    }
-  }
+  s += etiquetas.map(e => `<text x="${e.x.toFixed(2)}" y="${e.y.toFixed(2)}" font-size="${e.fs.toFixed(2)}" font-weight="700" fill="${laser ? '#000' : 'currentColor'}" font-family="Archivo,Arial,sans-serif">${e.txt}</text>`).join('');
   if (textos.length) s += `<g fill="${laser ? '#000' : 'currentColor'}" text-anchor="middle" font-family="Archivo,Arial,sans-serif">${textos.join('')}</g>`;
   return { svg: s + '</svg>', ancho: w, alto: h, pegar: k, sinPestana };
 }
