@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas de poliedros</title>
+<meta name="description" content="Taller para entender, transformar y fabricar poliedros: operadores de Conway, transformaciones propias, despliegues para láser y exportación a OBJ y STL.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <header class="top">
+    <div><h1>Atlas de poliedros</h1>
+      <p>Una semilla y una pila de transformaciones. Las de Conway dan los sólidos clásicos; las propias y las deformaciones abren el juego al diseño.</p></div>
+    <div class="key" id="leyenda"></div>
+  </header>
+  <div class="tool">
+    <div class="view" id="visor" aria-label="Poliedro en 3D, arrastra para girarlo">
+      <div class="nota" id="nota"></div>
+      <div class="eul" id="euler"></div>
+    </div>
+    <div class="pan">
+      <div class="grp">
+        <label for="notacion">Notación de Conway (de derecha a izquierda)</label>
+        <form class="row" id="fnot">
+          <input type="text" id="notacion" autocomplete="off" spellcheck="false" placeholder="tI, sD, dkC, P6…">
+          <button type="submit">Cargar</button>
+        </form>
+        <label class="chk"><input type="checkbox" id="canonica" checked> Insertar forma canónica tras cada operador</label>
+        <div class="err" id="error" role="status"></div>
+      </div>
+      <div class="grp"><span class="lab">Semilla</span><div class="row seed" id="semillas"></div></div>
+      <div class="grp">
+        <div class="pilacab"><span class="lab">Pila de transformaciones</span><span class="row"><button type="button" id="deshacer">Deshacer</button><button type="button" id="enlace">Copiar enlace</button></span></div>
+        <ol class="pila" id="pila"></ol>
+        <div class="row"><select id="nuevo" aria-label="Transformación a añadir"></select><button type="button" id="anadir">Añadir</button></div>
+      </div>
+      <div class="dat" id="datos"></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band netb"><div class="wrap">
+  <h2>Despliegue y exportación</h2>
+  <div class="netc">
+    <label class="chk"><input type="checkbox" id="pestanas" checked> Pestañas</label>
+    <label class="chk"><input type="checkbox" id="numeros" checked> Numerar aristas</label>
+    <label class="chk"><input type="checkbox" id="colorear" checked> Colorear caras</label>
+    <label class="chk">Arista más corta <input type="number" id="mm" min="5" max="400" value="40"> mm</label>
+  </div>
+  <div class="row exp">
+    <button type="button" id="bsvg">Descargar SVG láser</button>
+    <button type="button" id="bobj">Descargar OBJ</button>
+    <button type="button" id="bstl">Descargar STL</button>
+    <button type="button" id="bscad">Descargar OpenSCAD</button>
+    <button type="button" id="bpng">Descargar imagen</button>
+    <button type="button" id="bjson">Guardar diseño (JSON)</button>
+  </div>
+  <div class="netv" id="despliegue"></div>
+  <p class="meta" id="netmeta"></p>
+  <p class="meta">El archivo OpenSCAD trae un <code>polyhedron()</code> con puntos y caras listos para seguir trabajando en el estilo de los sólidos de este repositorio.</p>
+  <p class="meta">Continua: corte. Discontinua: plegado. En el SVG láser el corte va en rojo y el plegado en azul. Las aristas con el mismo número se pegan entre sí. OBJ y STL salen a la misma escala en mm.</p>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
