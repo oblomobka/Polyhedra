@@ -120,3 +120,4 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px
 .cat button b{font-stretch:112%;white-space:nowrap}
 .cat h3{grid-column:1/-1;margin-top:14px}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+#hoja{flex:0 1 auto;min-width:12em}#hw,#hh,#margen{width:5.5em}

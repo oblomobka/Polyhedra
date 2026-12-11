@@ -106,6 +106,7 @@ Utilidades que ayudan: `anillos(P)` da para cada vértice sus vecinos y caras en
 ## Límites conocidos
 
 - El despliegue crece cara a cara y, si una cara caería encima de otra, abre una pieza nueva (A, B…): nunca hay caras solapadas. Las aristas con el mismo número unen también piezas distintas. Cada pestaña se pone en el lado de la arista donde no pisa nada, estrechándola si hace falta; si no cabe en ninguno, la arista se indica para unirla con cinta.
+- Hoja de trabajo: elige A4, A3, A2, A1, 50 × 70, 70 × 100, bandeja láser 60 × 40 o una medida propia, con margen. Las piezas se cortan para caber en la hoja (dejando sitio a pestañas y letra) y se reparten en varias hojas, aprovechando huecos y girándolas 90° si hace falta. El botón SVG láser descarga un archivo por hoja. Si una sola cara no cabe en la hoja, se avisa: baja la arista o elige una hoja mayor.
 - Las caras se triangulan en abanico desde su centro; las caras muy cóncavas se verán mal.
 - "Dual" asume caras más o menos planas y el sólido centrado en el origen.
 - "Regularizar" busca aristas iguales y caras regulares: sobre topologías que no admiten esa forma (Sharp, catalanes) deforma el sólido.
