@@ -9,3 +9,20 @@ export const CATALOGO = [
   ['De este repositorio', [['Sh', 'Poliedro de Sharp'], ['Du', 'Sólido de Durero']]],
 ];
 export const NOMBRES = Object.fromEntries(CATALOGO.flatMap(([, l]) => l));
+
+const FAMILIAS = {
+  'Platónicos': 'Sólido platónico: todas las caras son el mismo polígono regular y todos los vértices son iguales. Solo hay cinco.',
+  'Arquimedianos': 'Sólido arquimediano: caras regulares de dos o más tipos y todos los vértices iguales. Hay trece (sin contar prismas y antiprismas).',
+  'Catalanes (duales de los arquimedianos)': 'Sólido de Catalan: dual de un arquimediano. Todas sus caras son iguales, aunque no regulares, y sus vértices son de varios tipos.',
+  'Estrellados': 'Poliedro estrellado: se obtiene levantando una pirámide sobre cada cara (o prolongándolas) hasta formar puntas.',
+  'Prismas, pirámides y antiprismas': 'Familia infinita: dos polígonos paralelos unidos por cuadrados (prisma) o triángulos (antiprisma), o un polígono y un vértice (pirámide).',
+  'Goldberg y geodésicas': 'Poliedro de Goldberg o geodésico: se acerca a la esfera repartiendo hexágonos (o triángulos) entre los pentágonos de un dodecaedro (o icosaedro).',
+  'De este repositorio': 'Sólido de la colección de OpenSCAD de este repositorio.',
+};
+
+/** Familia de un sólido según su notación: { nombre, texto }. */
+export function familiaDe(conway, otros = []) {
+  const g = CATALOGO.find(([, l]) => l.some(([n]) => n === conway));
+  if (g && !otros.length) return { nombre: g[0].replace(/ \(.*\)$/, ''), texto: FAMILIAS[g[0]] };
+  return { nombre: 'Derivado', texto: 'Sólido derivado: sale de aplicar a una semilla operadores de Conway, ajustes y transformaciones propias. Su forma depende de los pasos del recorrido.' };
+}

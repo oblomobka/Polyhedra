@@ -1,8 +1,14 @@
-// Dibuja un despliegue como SVG. Modo láser: medidas en mm, corte rojo, plegado azul discontinuo.
+// Dibuja un despliegue como SVG. Modo láser: medidas en mm 1:1,
+// colores RGB puros y trazo fino (0,1 mm, para que se vea; el 0,001 se pone al mandar a cortar): verde = corte exterior, rojo = grabado vectorial (hendido del
+// plegado, números y letras en trazos, sin textos), magenta = marco del material (no se corta).
 // Con hoja = { w, h, margen } (mm) reparte las piezas en hojas de ese tamaño y devuelve un SVG por hoja.
 import { sub, len } from '../motor/vec.js';
 import { colorDe } from './colores.js';
 import { seSolapan } from '../motor/despliegue.js';
+import { trazosTexto } from './trazos.js';
+
+/** Colores RGB del SVG láser: cada operación de la máquina va en su color. */
+export const LASER = { corte: '#00ff00', interior: '#0000ff', grabado: '#ff0000', marco: '#ff00ff', trazo: 0.1 };
 
 /** Escala mm por unidad del modelo para que la arista más corta mida mm. */
 export function escalaMM(P, mm) {
@@ -105,31 +111,40 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
     }
   }
 
-  const cc = laser ? '#ff0000' : 'currentColor', fc = laser ? '#0000ff' : 'currentColor';
-  const sw = laser ? 'stroke-width="0.1"' : 'stroke-width="1.2" vector-effect="non-scaling-stroke"';
+  const cc = laser ? LASER.corte : 'currentColor', fc = laser ? LASER.grabado : 'currentColor';
+  const sw = laser ? `stroke-width="${LASER.trazo}"` : 'stroke-width="1.2" vector-effect="non-scaling-stroke"';
   const tp = t => t.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
   const seg = ([A, B], d = [0, 0]) => `M${(A[0] + d[0]).toFixed(2)} ${(A[1] + d[1]).toFixed(2)}L${(B[0] + d[0]).toFixed(2)} ${(B[1] + d[1]).toFixed(2)}`;
   const mueve = (pts, d) => pts.map(p => [p[0] + d[0], p[1] + d[1]]);
+  const linea = (pts, d) => 'M' + pts.map(p => (p[0] + d[0]).toFixed(2) + ' ' + (p[1] + d[1]).toFixed(2)).join('L');
   const dibujar = (elems, d = [0, 0]) => {
     const de = t => elems.filter(e => e.t === t);
     let s = '';
-    if (color) s += de('cara').map(e => `<polygon points="${tp(mueve(e.pts, d))}" fill="${colorDe(e.lados)}" fill-opacity="${laser ? 0.25 : 0.55}"/>`).join('');
+    // En láser no hay rellenos: el negro y los colores de relleno se grabarían.
+    if (color && !laser) s += de('cara').map(e => `<polygon points="${tp(mueve(e.pts, d))}" fill="${colorDe(e.lados)}" fill-opacity=".55"/>`).join('');
     if (!laser) s += de('tab').map(e => `<polygon points="${tp(mueve(e.pts, d))}" fill="currentColor" fill-opacity=".08"/>`).join('');
     s += de('tab').map(e => `<polyline points="${tp(mueve(e.pts, d))}" fill="none" stroke="${cc}" ${sw}/>`).join('');
     s += `<path d="${de('corte').map(e => seg(e.pts, d)).join('')}" fill="none" stroke="${cc}" ${sw}/>`;
-    s += `<path d="${de('pliegue').map(e => seg(e.pts, d)).join('')}" fill="none" stroke="${fc}" ${sw} stroke-dasharray="${laser ? '2 1' : '5 4'}"/>`;
-    const txt = e => `<text x="${(e.pts[0][0] + d[0]).toFixed(2)}" y="${(e.pts[0][1] + d[1]).toFixed(2)}" font-size="${e.fs.toFixed(2)}">${e.txt}</text>`;
-    s += `<g fill="${laser ? '#000' : 'currentColor'}" font-family="Archivo,Arial,sans-serif"><g font-weight="700">${de('letra').map(txt).join('')}</g><g text-anchor="middle">${de('num').map(txt).join('')}</g></g>`;
+    s += `<path d="${de('pliegue').map(e => seg(e.pts, d)).join('')}" fill="none" stroke="${fc}" ${sw}${laser ? '' : ' stroke-dasharray="5 4"'}/>`;
+    if (laser) {
+      const tr = [...de('letra').flatMap(e => trazosTexto(e.txt, e.pts[0][0], e.pts[0][1], e.fs * 0.8)),
+        ...de('num').flatMap(e => trazosTexto(e.txt, e.pts[0][0], e.pts[0][1], e.fs * 0.8, true))];
+      if (tr.length) s += `<path d="${tr.map(l => linea(l, d)).join('')}" fill="none" stroke="${LASER.grabado}" ${sw}/>`;
+    } else {
+      const txt = e => `<text x="${(e.pts[0][0] + d[0]).toFixed(2)}" y="${(e.pts[0][1] + d[1]).toFixed(2)}" font-size="${e.fs.toFixed(2)}">${e.txt}</text>`;
+      s += `<g fill="currentColor" font-family="Archivo,Arial,sans-serif"><g font-weight="700">${de('letra').map(txt).join('')}</g><g text-anchor="middle">${de('num').map(txt).join('')}</g></g>`;
+    }
     return s;
   };
 
+  const marco = (x, y, w, h) => `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="none" stroke="${LASER.marco}" ${sw}/>`;
   if (!hoja) {
     const c = caja(E.flatMap(ptsDe)), x0 = c[0] - 2, y0 = c[2] - 2, w = c[1] - c[0] + 4, h = c[3] - c[2] + 4;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${laser ? `width="${w.toFixed(1)}mm" height="${h.toFixed(1)}mm" ` : ''}viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}">${dibujar(E)}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${laser ? `width="${w.toFixed(1)}mm" height="${h.toFixed(1)}mm" ` : ''}viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}">${laser ? marco(x0, y0, w, h) : ''}${dibujar(E)}</svg>`;
     return { svg, hojas: [svg], ancho: w, alto: h, pegar: nk, sinPestana, nHojas: 1, grande };
   }
   const { w: W, h: H } = hoja;
-  const hojasSVG = hojas.map(hj => `<svg xmlns="http://www.w3.org/2000/svg"${laser ? ` width="${W}mm" height="${H}mm"` : ''} viewBox="0 0 ${W} ${H}">${dibujar(hj.elems)}</svg>`);
+  const hojasSVG = hojas.map(hj => `<svg xmlns="http://www.w3.org/2000/svg"${laser ? ` width="${W}mm" height="${H}mm"` : ''} viewBox="0 0 ${W} ${H}">${laser ? marco(0, 0, W, H) : ''}${dibujar(hj.elems)}</svg>`);
   // Vista previa: las hojas en fila, con su borde y su número.
   const sep = Math.max(W, H) * 0.06, cols = Math.max(1, Math.min(hojas.length, Math.ceil(Math.sqrt(hojas.length * H / W * 1.6))));
   const filas = Math.ceil(hojas.length / cols), TW = cols * W + (cols - 1) * sep, TH = filas * (H + sep);
@@ -139,5 +154,5 @@ export function svgDespliegue(P, net, { mm = 40, pestanas = true, numeros = true
       `<text x="${d[0]}" y="${d[1] - sep * 0.2}" font-size="${(sep * 0.45).toFixed(1)}" fill="currentColor" font-family="Archivo,Arial,sans-serif">Hoja ${i + 1}</text>` + dibujar(hj.elems, d);
   }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}">${prev}</svg>`;
-  return { svg, hojas: hojasSVG, ancho: W, alto: H, pegar: nk, sinPestana, nHojas: hojas.length, grande };
+  return { svg, hojas: hojasSVG, paginas: hojas.map(hj => hj.elems), ancho: W, alto: H, pegar: nk, sinPestana, nHojas: hojas.length, grande };
 }

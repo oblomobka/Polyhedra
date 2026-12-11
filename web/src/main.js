@@ -8,7 +8,8 @@ import { miniatura } from './vista/miniatura.js';
 import { svgDespliegue, escalaMM, RESERVA_PIEZA } from './vista/despliegue-svg.js';
 import { COLORES, colorDe } from './vista/colores.js';
 import { aOBJ, aSTL, aSCAD, descargar } from './vista/exportar.js';
-import { CATALOGO, NOMBRES } from './catalogo.js';
+import { fasciculo } from './vista/fasciculo.js';
+import { CATALOGO, NOMBRES, familiaDe } from './catalogo.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -23,7 +24,7 @@ const AYUDA = {
 
 // ---------- estado ----------
 // estado = { semilla, n, pasos: [{ op, p, activo?, auto? }], cursor }  cursor: índice del paso que se ve (-1 = semilla)
-const leerEnlace = () => { try { const s = JSON.parse(decodeURIComponent(location.hash.slice(1))); return s && s.semilla && Array.isArray(s.pasos) ? s : null; } catch { return null; } };
+const leerEnlace = (h = location.hash) => { try { const s = JSON.parse(decodeURIComponent(h.slice(h.indexOf('#') + 1))); return s && s.semilla && Array.isArray(s.pasos) ? s : null; } catch { return null; } };
 let estado = leerEnlace() || { ...desdeConway('eD'), cursor: null };
 const modo = () => document.querySelector('input[name=modo]:checked').value;
 let pasado = [], futuro = [], historial = [{ txt: 'Inicio', json: JSON.stringify(estado) }], hIdx = 0;
@@ -73,6 +74,9 @@ document.addEventListener('click', e => {
   else if (b.dataset.n) { cargar(b.dataset.n); if (!b.closest('.tool')) $('visor').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 });
 function cargar(txt) {
+  // También acepta un enlace de diseño de la web (o su JSON) pegado en la casilla.
+  const enlace = /[#{%]/.test(txt) ? leerEnlace(txt.includes('#') ? txt : '#' + txt) : null;
+  if (enlace) { $('error').textContent = ''; cambiar('Cargar enlace', () => { estado = enlace; }); return; }
   const pila = desdeConway(txt, { modo: modo() });
   if (!pila) { $('error').textContent = 'No reconozco esa notación. Ejemplos: tI, sD, dkC, P6, xD, tSh.'; return; }
   $('error').textContent = ''; cambiar('Cargar ' + txt, () => { estado = { ...pila, cursor: null }; });
@@ -96,7 +100,7 @@ function todo({ paso = true } = {}) {
     pintarTira(); if (conPaso) pintarPaso(); conPaso = false; pintarDatos(); pintarHistorial(); despliegueLuego();
     $('atras').disabled = cursor() < 0; $('adelante').disabled = cursor() >= estado.pasos.length - 1;
     $('deshacer').disabled = !pasado.length; $('rehacer').disabled = !futuro.length;
-    history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(estado)));
+    try { history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(estado))); } catch {}
   });
 }
 
@@ -194,21 +198,38 @@ function despliegueLuego() {
   }, 200);
 }
 const opcionesNet = laser => ({ mm: +$('mm').value || 40, pestanas: $('pestanas').checked, numeros: $('numeros').checked, color: $('colorear').checked, laser, hoja: hojaElegida() });
+const NOMBRE_HOJA = { '210x297': 'A4', '297x420': 'A3', '420x594': 'A2', '594x841': 'A1', '500x700': '50 × 70 cm', '700x1000': '70 × 100 cm' };
+const nombreHoja = h => NOMBRE_HOJA[$('hoja').value] || `${h.w} × ${h.h} mm`;
+/** El fascículo lleva las hojas de despiece solo en A4 y A3; con otras hojas, solo portada, ficha y montaje en A4. */
+const pdfConHojas = () => ['210x297', '297x420'].includes($('hoja').value);
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function medida() {
+  const e = escalaMM(P, +$('mm').value || 40), lo = [0, 1, 2].map(i => Math.min(...P.v.map(v => v[i]))), hi = [0, 1, 2].map(i => Math.max(...P.v.map(v => v[i])));
+  return hi.map((h, i) => (h - lo[i]) * e);
+}
+let ultimo = null;
 function pintarDespliegue() {
   if (!net) return;
-  const r = svgDespliegue(P, net, opcionesNet(false));
+  const r = ultimo = svgDespliegue(P, net, opcionesNet(false));
   $('despliegue').innerHTML = r.svg;
-  const hoja = hojaElegida();
-  $('netmeta').textContent = (hoja ? `${r.nHojas} ${r.nHojas === 1 ? 'hoja' : 'hojas'} de ${r.ancho} × ${r.alto} mm` : `Tamaño: ${Math.round(r.ancho)} × ${Math.round(r.alto)} mm`) +
-    ` · ${P.f.length} caras · ${r.pegar} aristas para pegar` +
-    (net.piezas > 1 ? ` · ${net.piezas} piezas (A, B…): las aristas con el mismo número unen también piezas distintas` : ' · una sola pieza') +
-    (r.grande ? ` · Ojo: ${r.grande} ${r.grande === 1 ? 'pieza no cabe' : 'piezas no caben'} en la hoja ni girada; baja la arista o elige una hoja mayor.` : '') +
-    (r.sinPestana.length ? ` · Sin sitio para pestaña en las aristas ${r.sinPestana.join(', ')}: únelas con cinta.` : '');
+  const hoja = hojaElegida(), m = medida();
+  $('medida').textContent = `Montado mide ${m.map(v => Math.round(v)).join(' × ')} mm.`;
+  $('escala3d').textContent = `a escala: arista más corta ${+$('mm').value || 40} mm`;
+  const cifra = (n, t) => `<li><b>${n}</b>${t}</li>`;
+  $('netmeta').innerHTML = (hoja ? cifra(r.nHojas, `${r.nHojas === 1 ? 'hoja' : 'hojas'} ${esc(nombreHoja(hoja))}`) : cifra(`${Math.round(r.ancho)} × ${Math.round(r.alto)}`, 'mm')) +
+    cifra(net.piezas, net.piezas === 1 ? 'pieza' : 'piezas') + cifra(P.f.length, 'caras') + cifra(r.pegar, 'aristas para pegar');
+  const av = [];
+  if (r.grande) av.push(`${plural(r.grande, 'pieza no cabe', 'piezas no caben')} en la hoja ni girada: baja la arista o elige una hoja mayor.`);
+  if (r.sinPestana.length) av.push(`Sin sitio para pestaña en las aristas ${r.sinPestana.join(', ')}: únelas con cinta.`);
+  $('netaviso').hidden = !av.length; $('netaviso').textContent = av.join(' ');
+  $('pdfinfo').textContent = hoja && pdfConHojas() ? `${nombreHoja(hoja)}: portada, ficha, montaje y ${plural(r.nHojas, 'hoja', 'hojas')}` : 'A4: portada, ficha y montaje (despiece en el SVG)';
+  $('svginfo').textContent = `${hoja ? plural(r.nHojas, 'archivo', 'archivos') + ', uno por hoja' : 'un archivo'} · verde corte, rojo hendido`;
 }
 ['hoja', 'hw', 'hh', 'margen'].forEach(id => $(id).addEventListener('input', () => { guardarHoja(); despliegueLuego(); }));
 $('mm').addEventListener('change', despliegueLuego);
 function guardarHoja() { try { localStorage.setItem('atlas-hoja', JSON.stringify({ v: $('hoja').value, w: $('hw').value, h: $('hh').value, m: $('margen').value })); } catch {} }
 try { const g = JSON.parse(localStorage.getItem('atlas-hoja')); if (g) { $('hoja').value = g.v; $('hw').value = g.w; $('hh').value = g.h; $('margen').value = g.m; } } catch {}
+hojaElegida();
 ['pestanas', 'numeros', 'colorear'].forEach(id => $(id).addEventListener('change', pintarDespliegue));
 $('mm').addEventListener('input', pintarDespliegue);
 const factorMM = () => (+$('mm').value || 40) / datos(P).aristaMin;
@@ -216,17 +237,45 @@ const nombre = ext => `poliedro-${$('nota').textContent.replace(/[^\w-]/g, '')}.
 $('bsvg').onclick = () => {
   const r = svgDespliegue(P, net || desplegar(P), opcionesNet(true));
   if (r.hojas.length === 1) return descargar(nombre('svg'), r.hojas[0], 'image/svg+xml');
-  r.hojas.forEach((h, i) => setTimeout(() => descargar(nombre('svg').replace(/\.svg$/, `-hoja${i + 1}.svg`), h, 'image/svg+xml'), i * 400));
+  (async () => { for (let i = 0; i < r.hojas.length; i++) await descargar(nombre('svg').replace(/\.svg$/, `-hoja${i + 1}.svg`), r.hojas[i], 'image/svg+xml'); })();
+};
+/** Texto corto con los parámetros de un paso: «Encogido 0.37 · Altura 1.13». */
+function detallePaso(p) {
+  const o = OPERADORES[p.op];
+  return Object.entries(o.params || {}).map(([k, d]) => { const v = p.p?.[k]; return v == null ? (d.auto ? `${d.etiqueta || k} exacto` : '') : `${d.etiqueta || k} ${+(+v).toFixed(3)}`; }).filter(Boolean).join(' · ');
+}
+$('bpdf').onclick = async () => {
+  const b = $('bpdf'), info = $('pdfinfo').textContent;
+  b.disabled = true; $('pdfinfo').textContent = 'Preparando el PDF…';
+  try {
+    const hoja = hojaElegida(), con = !!hoja && pdfConHojas(), r = ultimo || svgDespliegue(P, net, opcionesNet(false));
+    const { conway, otros } = aConway(estado, cursor()), i = cursor();
+    const recorrido = [{ n: 0, nombre: 'Semilla: ' + SEMILLAS[estado.semilla].nombre, detalle: '', P: RES[0], activo: true },
+      ...estado.pasos.slice(0, i + 1).map((p, j) => ({ n: j + 1, nombre: OPERADORES[p.op].nombre, detalle: detallePaso(p), P: RES[j + 1], activo: p.activo !== false }))];
+    const blob = await fasciculo({
+      P, titulo: $('nom').textContent || conway, nota: $('nota').textContent || conway, familia: familiaDe(conway, otros), modo: modo(), d: datos(P), recorrido,
+      mm: +$('mm').value || 40, medida: medida(), hoja, nombreHoja: hoja ? nombreHoja(hoja) : 'una lámina', paginas: con ? r.paginas : null,
+      nHojas: r.nHojas, piezas: net.piezas, pegar: r.pegar, sinPestana: r.sinPestana, color: $('colorear').checked,
+    });
+    await descargar(nombre('pdf'), blob, 'application/pdf');
+  } catch (e) { $('netaviso').hidden = false; $('netaviso').textContent = 'No se pudo crear el PDF: ' + e.message; }
+  b.disabled = false; $('pdfinfo').textContent = info;
 };
 $('bobj').onclick = () => descargar(nombre('obj'), aOBJ(P, factorMM()));
 $('bstl').onclick = () => descargar(nombre('stl'), aSTL(P, factorMM()));
 $('bscad').onclick = () => descargar(nombre('scad'), aSCAD(P, factorMM(), $('nota').textContent));
 $('bjson').onclick = () => descargar(nombre('json'), JSON.stringify(estado, null, 2), 'application/json');
-$('bpng').onclick = () => { const a = Object.assign(document.createElement('a'), { href: visor.captura(), download: nombre('png') }); a.click(); };
+$('bpng').onclick = () => {
+  const b = atob(visor.captura().split(',')[1]), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  descargar(nombre('png'), new Blob([u], { type: 'image/png' }), 'image/png');
+};
+// El enlace apunta siempre a la web publicada, también desde la vista previa.
+const WEB = 'https://oblomobka.github.io/Polyhedra/web/';
 $('enlace').onclick = async () => {
-  const b = $('enlace');
-  try { await navigator.clipboard.writeText(location.href); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo'; }
-  setTimeout(() => { b.textContent = 'Copiar enlace'; }, 1600);
+  const b = $('enlace'), t = b.innerHTML, base = /^https?:$/.test(location.protocol) && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname) ? location.href.split('#')[0] : WEB;
+  try { await navigator.clipboard.writeText(base + '#' + encodeURIComponent(JSON.stringify(estado))); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { b.innerHTML = t; }, 1600);
 };
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', todo);

@@ -29,6 +29,15 @@
         <div class="hint">arrastra para girar</div>
         <div class="eul" id="euler"></div>
       </div>
+      <div class="vbar">
+        <span class="lab">Modelo 3D <small id="escala3d"></small></span>
+        <span class="row">
+          <button type="button" class="acc sec" id="bstl"><i aria-hidden="true">↓</i> STL</button>
+          <button type="button" class="acc sec" id="bobj"><i aria-hidden="true">↓</i> OBJ</button>
+          <button type="button" class="acc sec" id="bscad"><i aria-hidden="true">↓</i> OpenSCAD</button>
+          <button type="button" class="acc sec" id="bpng"><i aria-hidden="true">↓</i> Imagen</button>
+        </span>
+      </div>
       <div class="rec">
         <div class="reccab">
           <span class="lab">Recorrido</span>
@@ -48,8 +57,12 @@
         <label for="notacion">Notación de Conway (se lee de derecha a izquierda)</label>
         <form class="row" id="fnot">
           <input type="text" id="notacion" autocomplete="off" spellcheck="false" placeholder="tI, sD, dkC, P6…">
-          <button type="submit">Aplicar</button>
+          <button type="submit" class="acc">Aplicar</button>
         </form>
+        <div class="row acciones">
+          <button type="button" class="acc sec" id="enlace"><i aria-hidden="true">⧉</i> Copiar enlace</button>
+          <button type="button" class="acc sec" id="bjson"><i aria-hidden="true">↓</i> Diseño (JSON)</button>
+        </div>
         <div class="row modo" role="radiogroup" aria-label="Ajuste tras cada operador">
           <label class="chk"><input type="radio" name="modo" value="exacto" checked> Exacto</label>
           <label class="chk"><input type="radio" name="modo" value="canonico"> Canónico</label>
@@ -67,42 +80,61 @@
   </div>
 </div></div>
 
-<div class="band netb"><div class="wrap">
-  <h2>Despliegue y exportación</h2>
-  <div class="netc">
-    <label class="chk"><input type="checkbox" id="pestanas" checked> Pestañas</label>
-    <label class="chk"><input type="checkbox" id="numeros" checked> Numerar aristas</label>
-    <label class="chk"><input type="checkbox" id="colorear" checked> Colorear caras</label>
-    <label class="chk">Arista más corta <input type="number" id="mm" min="5" max="400" value="40"> mm</label>
+<div class="band netb" id="fabricar"><div class="wrap">
+  <div class="fabcab">
+    <h2>Despliegue</h2>
+    <p>El sólido abierto en plano, listo para imprimir o cortar. Las caras que se pisarían se separan en piezas (A, B…) y las piezas se reparten en hojas del tamaño que elijas.</p>
   </div>
-  <div class="netc">
-    <label class="chk" for="hoja">Hoja</label>
-    <select id="hoja">
-      <option value="">Sin límite (una lámina)</option>
-      <option value="210x297" selected>A4 · 210 × 297 mm</option>
-      <option value="297x420">A3 · 297 × 420 mm</option>
-      <option value="420x594">A2 · 420 × 594 mm</option>
-      <option value="594x841">A1 · 594 × 841 mm</option>
-      <option value="500x700">50 × 70 cm</option>
-      <option value="700x1000">70 × 100 cm</option>
-      <option value="600x400">Láser 600 × 400 mm</option>
-      <option value="otra">Otra medida…</option>
-    </select>
-    <span class="chk" id="hojaotra" hidden><input type="number" id="hw" min="50" max="3000" value="300" aria-label="Ancho de la hoja en mm"> × <input type="number" id="hh" min="50" max="3000" value="200" aria-label="Alto de la hoja en mm"> mm</span>
-    <label class="chk">Margen <input type="number" id="margen" min="0" max="50" value="10"> mm</label>
+  <div class="fab">
+    <aside class="fabpan">
+      <fieldset class="caja">
+        <legend>Tamaño</legend>
+        <label class="campo">Arista más corta <span><input type="number" id="mm" min="5" max="400" value="40"> mm</span></label>
+        <p class="nota2" id="medida"></p>
+      </fieldset>
+      <fieldset class="caja">
+        <legend>Hoja</legend>
+        <select id="hoja" aria-label="Tamaño de la hoja">
+          <option value="">Sin límite (una lámina)</option>
+          <option value="210x297" selected>A4 · 210 × 297 mm</option>
+          <option value="297x420">A3 · 297 × 420 mm</option>
+          <option value="420x594">A2 · 420 × 594 mm</option>
+          <option value="594x841">A1 · 594 × 841 mm</option>
+          <option value="500x700">50 × 70 cm</option>
+          <option value="700x1000">70 × 100 cm</option>
+          <option value="600x300">Láser · 600 × 300 mm</option>
+          <option value="1200x800">Láser · 1200 × 800 mm</option>
+          <option value="otra">Otra medida…</option>
+        </select>
+        <div class="campo" id="hojaotra" hidden><span>Ancho × alto</span><span><input type="number" id="hw" min="50" max="3000" value="300" aria-label="Ancho de la hoja en mm"> × <input type="number" id="hh" min="50" max="3000" value="200" aria-label="Alto de la hoja en mm"> mm</span></div>
+        <label class="campo">Margen <span><input type="number" id="margen" min="0" max="50" value="10"> mm</span></label>
+      </fieldset>
+      <fieldset class="caja">
+        <legend>Dibujo</legend>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" id="pestanas" checked><span>Pestañas</span></label>
+          <label class="chip"><input type="checkbox" id="numeros" checked><span>Números</span></label>
+          <label class="chip"><input type="checkbox" id="colorear" checked><span>Color</span></label>
+        </div>
+      </fieldset>
+      <div class="descargas">
+        <button type="button" class="acc grande" id="bpdf"><i aria-hidden="true">↓</i><span><b>Fascículo PDF</b><small id="pdfinfo"></small></span></button>
+        <button type="button" class="acc sec grande" id="bsvg"><i aria-hidden="true">↓</i><span><b>SVG láser</b><small id="svginfo"></small></span></button>
+      </div>
+    </aside>
+    <div class="fabver">
+      <div class="netv" id="despliegue"></div>
+      <ul class="cifras" id="netmeta"></ul>
+      <p class="aviso" id="netaviso" hidden></p>
+      <ul class="leyenda" aria-label="Leyenda">
+        <li><svg viewBox="0 0 40 10"><path d="M2 5H38" stroke="currentColor" stroke-width="1.6"/></svg>Corte</li>
+        <li><svg viewBox="0 0 40 10"><path d="M2 5H38" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4"/></svg>Plegado (hendir antes)</li>
+        <li><svg viewBox="0 0 40 10"><path d="M4 9L10 2H30L36 9" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.4"/></svg>Pestaña</li>
+        <li><b>12</b>Mismo número, misma arista</li>
+        <li><b>A</b>Pieza</li>
+      </ul>
+    </div>
   </div>
-  <div class="row exp">
-    <button type="button" id="bsvg">SVG láser (una por hoja)</button>
-    <button type="button" id="bobj">OBJ</button>
-    <button type="button" id="bstl">STL</button>
-    <button type="button" id="bscad">OpenSCAD</button>
-    <button type="button" id="bpng">Imagen</button>
-    <button type="button" id="bjson">Diseño (JSON)</button>
-    <button type="button" id="enlace">Copiar enlace</button>
-  </div>
-  <div class="netv" id="despliegue"></div>
-  <p class="meta" id="netmeta"></p>
-  <p class="meta">Continua: corte. Discontinua: plegado (hendir antes con un punzón romo). En el SVG láser el corte va en rojo y el plegado en azul. Las aristas con el mismo número se pegan entre sí. OBJ, STL y OpenSCAD salen a la misma escala en mm; el OpenSCAD trae un <code>polyhedron()</code> como los sólidos de este repositorio.</p>
 </div></div>
 
 <div class="band"><div class="wrap">
