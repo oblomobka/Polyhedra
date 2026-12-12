@@ -176,3 +176,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px
 .leyenda svg{width:40px;height:10px;color:var(--ink)}
 .leyenda b{color:var(--ink);font-stretch:112%}
 @media(max-width:900px){.fab{grid-template-columns:minmax(0,1fr)}.fabpan{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.descargas{grid-column:1/-1}}
+.bloqueo{position:absolute;inset:0;overflow:auto;padding:clamp(18px,3vw,36px);display:grid;align-content:center;gap:10px;max-width:68ch}
+.bloqueo h3{font-size:22px;margin:0}.bloqueo p{margin:0;color:var(--mut)}
+.bloqueo ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.bloqueo button{justify-self:start;margin-top:6px}

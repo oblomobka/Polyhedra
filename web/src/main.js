@@ -3,6 +3,7 @@ import { OPERADORES, parametrosPorDefecto } from './motor/operadores.js';
 import { desdeConway, evaluarPasos, pasosConway, aConway } from './motor/pila.js';
 import { datos } from './motor/datos.js';
 import { desplegar } from './motor/despliegue.js';
+import { viabilidad } from './motor/viabilidad.js';
 import { Visor } from './vista/visor3d.js';
 import { miniatura } from './vista/miniatura.js';
 import { svgDespliegue, escalaMM, RESERVA_PIEZA } from './vista/despliegue-svg.js';
@@ -189,13 +190,25 @@ function hojaElegida() {
   const [w, h] = v === 'otra' ? [+$('hw').value || 300, +$('hh').value || 200] : v.split('x').map(Number);
   return { w, h, margen: Math.max(0, +$('margen').value || 0) };
 }
+let forzado = null, viable = null; // forzado: diseño para el que se pidió desplegar pese a los límites
 function despliegueLuego() {
   clearTimeout(tNet);
   tNet = setTimeout(() => {
-    const hoja = hojaElegida(), esc = escalaMM(P, +$('mm').value || 40);
+    const mm = +$('mm').value || 40;
+    viable = viabilidad(P, mm);
+    if (viable.bloqueo.length && forzado !== JSON.stringify(estado)) { net = null; pintarBloqueo(); return; }
+    const hoja = hojaElegida(), esc = escalaMM(P, mm);
     const limite = hoja ? { w: (hoja.w - 2 * hoja.margen - RESERVA_PIEZA) / esc, h: (hoja.h - 2 * hoja.margen - RESERVA_PIEZA) / esc } : null;
     net = desplegar(P, { limite: limite && limite.w > 0 && limite.h > 0 ? limite : null }); pintarDespliegue();
   }, 200);
+}
+function pintarBloqueo() {
+  $('despliegue').innerHTML = `<div class="bloqueo"><h3>Este sólido no se despliega</h3><p>No merece la pena montarlo en papel:</p><ul>${viable.bloqueo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <p>Prueba a quitar pasos del recorrido o mira el sólido en 3D y expórtalo en STL para imprimirlo.</p><button type="button" class="acc sec" id="forzar">Desplegar de todas formas</button></div>`;
+  $('medida').textContent = `Montado mediría ${medida().map(v => Math.round(v)).join(' × ')} mm.`;
+  $('netmeta').innerHTML = ''; $('netaviso').hidden = true;
+  $('bpdf').disabled = $('bsvg').disabled = true; $('pdfinfo').textContent = $('svginfo').textContent = 'Sin despliegue para este sólido';
+  $('forzar').onclick = () => { forzado = JSON.stringify(estado); despliegueLuego(); };
 }
 const opcionesNet = laser => ({ mm: +$('mm').value || 40, pestanas: $('pestanas').checked, numeros: $('numeros').checked, color: $('colorear').checked, laser, hoja: hojaElegida() });
 const NOMBRE_HOJA = { '210x297': 'A4', '297x420': 'A3', '420x594': 'A2', '594x841': 'A1', '500x700': '50 × 70 cm', '700x1000': '70 × 100 cm' };
@@ -221,6 +234,9 @@ function pintarDespliegue() {
   const av = [];
   if (r.grande) av.push(`${plural(r.grande, 'pieza no cabe', 'piezas no caben')} en la hoja ni girada: baja la arista o elige una hoja mayor.`);
   if (r.sinPestana.length) av.push(`Sin sitio para pestaña en las aristas ${r.sinPestana.join(', ')}: únelas con cinta.`);
+  if (viable) av.unshift(...viable.avisos);
+  if (viable?.bloqueo.length) av.unshift('Desplegado pese a los límites: ' + viable.bloqueo.join(' '));
+  $('bpdf').disabled = $('bsvg').disabled = false;
   $('netaviso').hidden = !av.length; $('netaviso').textContent = av.join(' ');
   $('pdfinfo').textContent = hoja && pdfConHojas() ? `${nombreHoja(hoja)}: portada, ficha, montaje y ${plural(r.nHojas, 'hoja', 'hojas')}` : 'A4: portada, ficha y montaje (despiece en el SVG)';
   $('svginfo').textContent = `${hoja ? plural(r.nHojas, 'archivo', 'archivos') + ', uno por hoja' : 'un archivo'} · verde corte, rojo hendido`;
