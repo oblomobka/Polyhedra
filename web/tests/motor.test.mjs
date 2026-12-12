@@ -71,3 +71,11 @@ test('con hoja A4 todas las piezas caben dentro de su hoja', async () => {
       assert.ok(+x >= -0.01 && +x <= hoja.w + 0.01 && +y >= -0.01 && +y <= hoja.h + 0.01, `${n}: punto ${x},${y} fuera de la hoja`);
   }
 });
+
+test('límites de despliegue: los sólidos enormes no se despliegan y los del catálogo sí', async () => {
+  const { viabilidad } = await import('../src/motor/viabilidad.js');
+  for (const n of ['eD', 'sD', 'dbD', 'dccD', 'Sh', 'Du']) assert.equal(viabilidad(evaluar(desdeConway(n)), 40).bloqueo.length, 0, n);
+  assert.ok(viabilidad(evaluar(desdeConway('cccD')), 40).bloqueo.length > 0);
+  const aguja = evaluar({ semilla: 'P', n: 4, pasos: [{ op: 'estirar', p: { z: 12 } }], cursor: null });
+  assert.ok(viabilidad(aguja, 40).bloqueo.some(t => t.includes('veces la más corta')));
+});
