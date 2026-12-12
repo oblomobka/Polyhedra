@@ -10,10 +10,16 @@ const rotar = ([x, y, z]) => { // giro fijo agradable: 30° en z y -60° en x (e
 };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
+/** Caras visibles proyectadas, de atrás adelante: [{ pts: [[x, y]...], rgb: [r, g, b] }] en un cuadro de lado tam. */
+export function proyectar(P, tam = 72) {
+  const v = P.v.map(rotar);
+  let m = 0; v.forEach(([x, y]) => { m = Math.max(m, Math.hypot(x, y)); });
+  const r = tam * 0.48 / (m || 1), c = tam / 2;
+  return P.f.map(f => { const q = f.map(i => v[i]); return { f, n: newell(q), z: centro(q)[2] }; }).filter(x => x.n[2] > 0).sort((a, b) => a.z - b.z)
+    .map(({ f, n }) => { const k = 0.62 + 0.38 * Math.max(0, dot(n, LUZ)); return { pts: f.map(i => [c + v[i][0] * r, c - v[i][1] * r]), rgb: rgb(colorDe(f.length)).map(x => Math.round(x * k)) }; });
+}
+
 export function miniatura(P, tam = 72) {
-  const v = P.v.map(rotar), r = tam * 0.44, c = tam / 2;
-  const caras = P.f.map(f => { const q = f.map(i => v[i]); return { f, n: newell(q), z: centro(q)[2] }; }).filter(x => x.n[2] > 0).sort((a, b) => a.z - b.z);
-  const pt = f => f.map(i => (c + v[i][0] * r).toFixed(1) + ',' + (c - v[i][1] * r).toFixed(1)).join(' ');
   return `<svg viewBox="0 0 ${tam} ${tam}" width="${tam}" height="${tam}" aria-hidden="true"><g stroke="currentColor" stroke-width=".6" stroke-linejoin="round">` +
-    caras.map(({ f, n }) => { const k = 0.62 + 0.38 * Math.max(0, dot(n, LUZ)); return `<polygon points="${pt(f)}" fill="rgb(${rgb(colorDe(f.length)).map(x => Math.round(x * k))})"/>`; }).join('') + '</g></svg>';
+    proyectar(P, tam).map(({ pts, rgb }) => `<polygon points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="rgb(${rgb})"/>`).join('') + '</g></svg>';
 }

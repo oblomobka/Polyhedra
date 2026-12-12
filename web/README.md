@@ -68,7 +68,9 @@ src/motor/                 geometría pura, sin DOM ni three.js (se prueba en no
 src/vista/
   visor3d.js               escena three.js con OrbitControls
   miniatura.js             miniaturas SVG del recorrido
-  despliegue-svg.js        SVG en pantalla y para láser (mm, rojo corte, azul plegado)
+  fasciculo.js             fascículo PDF (portada, ficha, transformaciones, montaje y hojas)
+  trazos.js                tipografía de un trazo para grabar números y letras
+  despliegue-svg.js        SVG en pantalla y para láser (colores por operación)
   exportar.js              OBJ (conserva polígonos), STL, OpenSCAD, descargas
   colores.js               color por número de lados
 tests/motor.test.mjs
@@ -106,7 +108,10 @@ Utilidades que ayudan: `anillos(P)` da para cada vértice sus vecinos y caras en
 ## Límites conocidos
 
 - El despliegue crece cara a cara y, si una cara caería encima de otra, abre una pieza nueva (A, B…): nunca hay caras solapadas. Las aristas con el mismo número unen también piezas distintas. Cada pestaña se pone en el lado de la arista donde no pisa nada, estrechándola si hace falta; si no cabe en ninguno, la arista se indica para unirla con cinta.
-- Hoja de trabajo: elige A4, A3, A2, A1, 50 × 70, 70 × 100, bandeja láser 60 × 40 o una medida propia, con margen. Las piezas se cortan para caber en la hoja (dejando sitio a pestañas y letra) y se reparten en varias hojas, aprovechando huecos y girándolas 90° si hace falta. El botón SVG láser descarga un archivo por hoja. Si una sola cara no cabe en la hoja, se avisa: baja la arista o elige una hoja mayor.
+- Hoja de trabajo: elige A4, A3, A2, A1, 50 × 70, 70 × 100, láser 600 × 300 y 1200 × 800 o una medida propia, con margen. Las piezas se cortan para caber en la hoja (dejando sitio a pestañas y letra) y se reparten en varias hojas, aprovechando huecos y girándolas 90° si hace falta. El botón SVG láser descarga un archivo por hoja. Si una sola cara no cabe en la hoja, se avisa: baja la arista o elige una hoja mayor.
+- SVG láser: RGB puro, mm 1:1, verde = corte exterior, rojo = grabado vectorial (hendido de los plegados y números y letras en una tipografía de un trazo, sin textos que convertir), magenta = marco del material, que no se corta. Sin rellenos. El trazo es fino (0,1 mm) para que se vea; el 0,001 se pone al mandar a cortar.
+- Fascículo PDF: portada con el sólido dibujado en vectores, ficha (familia, notación, transformaciones con miniaturas, datos), montaje (material, pasos, consejos, leyenda) y, si la hoja es A4 o A3, las hojas de despiece a escala real con regla de control de 50 mm. Con otras hojas el fascículo sale en A4 sin las hojas, que van en el SVG. jsPDF se carga de jsDelivr solo al pedirlo.
+- Descargas del modelo 3D (STL, OBJ, OpenSCAD, imagen) bajo el visor; copiar enlace y diseño JSON junto a la notación, que también acepta pegar un enlace de diseño.
 - Las caras se triangulan en abanico desde su centro; las caras muy cóncavas se verán mal.
 - "Dual" asume caras más o menos planas y el sólido centrado en el origen.
 - "Regularizar" busca aristas iguales y caras regulares: sobre topologías que no admiten esa forma (Sharp, catalanes) deforma el sólido.
